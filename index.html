@@ -6,11 +6,11 @@
   <title>@yashnarov_bio — Biologiya Laboratoriyasi</title>
   <script src="https://telegram.org"></script>
   <script src="https://jsdelivr.net" defer></script>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
   <header class="top-bar">
-    <div class="brand" onclick="openAdminPrompt()">
+    <div class="brand" id="secret-admin-trigger">
       <span class="dna-spin">🧬</span>
       <div>
         <div class="brand-name">@yashnarov_bio</div>
@@ -103,10 +103,9 @@
     <button class="nav-item" onclick="switchTab('blitz', this)"><span>❓</span><small>Savol-Javob</small></button>
     <button class="nav-item" onclick="switchTab('study', this)"><span>📖</span><small>Nazariya</small></button>
     <button class="nav-item" onclick="switchTab('rank', this)"><span>🏆</span><small>Reyting</small></button>
-    <button class="nav-item" style="color:#facc15;" onclick="checkAdminAccess(this)"><span>👑</span><small>Admin</small></button>
   </nav>
 
-  <script src="data.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="data.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

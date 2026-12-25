@@ -1,13 +1,10 @@
-const SUPABASE_URL = 'https://kudsavnpxzsvijamkhts.supabase.co';
+const SUPABASE_URL = 'https://supabase.co';
 const SUPABASE_KEY = 'sb_publishable_NsiOsjnot1nQsmpLk0FaFw_olfWansA';
 const ADMIN_PASS = 'Ayyub2027';
 
 let db = null;
 const tg = window.Telegram?.WebApp;
-if (tg) {
-  tg.expand();
-  tg.ready();
-}
+if (tg) { tg.expand(); tg.ready(); }
 
 const tgUser = tg?.initDataUnsafe?.user || {
   id: 999000111,
@@ -30,10 +27,6 @@ let blitzIndex = 0;
 
 function initApp() {
   document.getElementById('user-name').innerText = tgUser.first_name;
-  const uname = (tgUser.username || '').toLowerCase();
-  if (uname === 'yashnarov' || localStorage.getItem('is_yashnarov_admin') === 'true') {
-    document.getElementById('admin-nav-btn').style.display = 'flex';
-  }
   updateUI();
   loadQuestion();
   loadBlitz();
@@ -41,22 +34,20 @@ function initApp() {
   setTimeout(connectDB, 200);
 }
 
-// @yashnarov_bio logotipini 5 marta bosganda Admin kirish oynasi
-let logoClicks = 0;
-document.querySelector('.brand').addEventListener('click', () => {
-  logoClicks++;
-  if (logoClicks >= 5) {
-    logoClicks = 0;
-    const pass = prompt('Admin parolini kiriting:');
-    if (pass === ADMIN_PASS) {
-      localStorage.setItem('is_yashnarov_admin', 'true');
-      document.getElementById('admin-nav-btn').style.display = 'flex';
-      alert('Admin panel ochildi!');
-    } else if (pass !== null) {
-      alert('Parol noto‘g‘ri!');
-    }
+// ADMIN TUGMASI BOSILGANDA PAROL SO'RASH (Ayyub2027)
+function checkAdminAccess(btn) {
+  if (localStorage.getItem('is_yashnarov_admin') === 'true') {
+    switchTab('admin', btn);
+    return;
   }
-});
+  const pass = prompt('👑 Admin panel parolini kiriting:');
+  if (pass === ADMIN_PASS) {
+    localStorage.setItem('is_yashnarov_admin', 'true');
+    switchTab('admin', btn);
+  } else if (pass !== null) {
+    alert('❌ Parol noto‘g‘ri!');
+  }
+}
 
 async function connectDB() {
   if (!window.supabase) return;
@@ -197,7 +188,7 @@ function selectClass(cls, btn) {
 function loadQuestion() {
   const box = document.getElementById('quiz-box');
   if (typeof QUESTIONS === 'undefined') {
-    box.innerHTML = '<p style="text-align:center; padding:20px; color:#ff4d6d;">⚠️ data.js faylida xato bor! Claude’ga yozib faylni yangilang.</p>';
+    box.innerHTML = '<p style="text-align:center; padding:20px; color:#ff4d6d;">⚠️ data.js topilmadi! GitHub’da fayl nomi aniq data.js ekanini tekshiring.</p>';
     return;
   }
   const list = QUESTIONS.filter(q => String(q.cls) === String(currentFilter));
@@ -298,3 +289,10 @@ async function loadLeaderboard() {
   if (!data) return;
 
   let myRankText = '50+';
+  listEl.innerHTML = data.map((u, idx) => {
+    const pos = idx + 1;
+    const isMe = Number(u.telegram_id) === Number(tgUser.id);
+    if (isMe) myRankText = `#${pos}`;
+    const medal = pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : `#${pos}`;
+    return `
+      <div class="rank-row ${isMe ? 'me' : ''}">

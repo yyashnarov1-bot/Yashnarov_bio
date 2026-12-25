@@ -5,65 +5,44 @@ const UPGRADES = [
   { id: 'crispr', name: '🧪 CRISPR-Cas9 Tizimi', desc: 'Har bosishga +50 ATP', baseCost: 10000, power: 50 }
 ];
 
-// Namuna savollar (PDF faylingizni yuborganingizdan so'ng yuzlab savollar shu yerga qo'shiladi)
 const QUESTIONS = [
-  {
-    cls: '5',
-    topic: '5-sinf • Botanika',
-    q: 'O‘simliklarda fotosintez jarayoni hujayraning qaysi organoidida kechadi?',
-    options: ['Xloroplast', 'Mitoxondriya', 'Ribosoma', 'Vakuola'],
-    correct: 0
-  },
-  {
-    cls: '6',
-    topic: '6-sinf • Botanika',
-    q: 'Qaysi o‘simlik oilasining guli kapalaksimon tuzilishga ega?',
-    options: ['Burchoqdoshlar', 'Atirguldoshlar', 'Murakkabguldoshlar', 'Ituzumdoshlar'],
-    correct: 0
-  },
-  {
-    cls: '7',
-    topic: '7-sinf • Zoologiya',
-    q: 'Qaysi hayvonlar sinfida yurak to‘liq 4 kamerali bo‘ladi?',
-    options: ['Qushlar va Sutemizuvchilar', 'Sudralib yuruvchilar', 'Amfibiyalar', 'Baliqlar'],
-    correct: 0
-  },
-  {
-    cls: '8',
-    topic: '8-sinf • Odam anatomiyasi',
-    q: 'Odam qonidagi kislorodni tashuvchi oqsil nima deb ataladi?',
-    options: ['Gemoglobin', 'Fibrinogen', 'Insulin', 'Pepsin'],
-    correct: 0
-  },
-  {
-    cls: '9-11',
-    topic: '9–11-sinf • Sitologiya',
-    q: 'DNK molekulasida Adenin (A) nukleotidiga komplementar nukleotid qaysi?',
-    options: ['Timin (T)', 'Uratsil (U)', 'Guanin (G)', 'Sitozin (S)'],
-    correct: 0
-  }
-];
-
-const PROBLEMS = [
-  {
-    title: '🧬 Genetika masalasi #1 (Mendel qonuni)',
-    text: 'No‘xatning sariq (A) donli geterozigota o‘simliklari o‘zaro chatishtirilganda, olingan avlodning necha foizi yashil (aa) donli bo‘ladi?',
-    answer: 'Yechimi: Aa × Aa → 1 AA : 2 Aa : 1 aa. Yashil donli (aa) avlod 1/4 qismni, ya’ni 25% ni tashkil qiladi.'
-  },
-  {
-    title: '⚡ Sitologiya masalasi #2 (ATF energiyasi)',
-    text: '10 mol glyukoza to‘liq kislorodli parchalanganda jami necha mol ATF sintezlanadi?',
-    answer: 'Yechimi: 1 mol glyukoza to‘liq parchalanganda 38 mol ATF hosil bo‘ladi (2 mol glikoliz + 36 mol kislorodli bosqich). 10 × 38 = 380 mol ATF.'
-  }
-];
-
-const THEORY = [
-  {
-    title: '📖 Chargaff qoidasi (DNK formulalari)',
-    text: 'DNK qo‘sh zanjirida: A = T, G = S. Purin asoslari (A + G) yig‘indisi pirimidin asoslari (T + S) yig‘indisiga teng: A + G = T + S (50% / 50%).'
-  },
-  {
-    title: '📖 Mitoxondriya va Xloroplast farqi',
-    text: 'Ikkalasi ham qo‘sh membranali organoid bo‘lib, o‘z DNK si va 70S ribosomasiga ega. Mitoxondriya ATF sintezlaydi, xloroplast esa organik modda (glyukoza) hosil qiladi.'
-  }
-];
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Yer yuzida hozirgi vaqtda nechta o‘simlik turi mavjud?', options: ['4500', '8000', '500000', '100000'], correct: 2 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Tabiiy holda o‘sadigan o‘simliklarning O‘zbekistonda qancha turi bor?', options: ['4500', '8000', '500000', '100000'], correct: 0 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: '„Botanika“ so‘zi yunonchadan olingan bo‘lib, qanday ma’noni anglatadi?', options: ['o‘t, o‘simlik', 'hayot qobig‘i', 'ko‘kat, hujayra', 'himoya qobig‘i'], correct: 0 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'O‘simliklarning tashqi tuzilishini (a), ichki tuzilishini (b), hayotiy jarayonlarini (c) o‘rganish sohalarini juftlang: 1) fiziologiya 2) morfologiya 3) anatomiya 4) sistematika', options: ['a-1; b-3; c-4', 'a-2; b-3; c-1', 'a-4; b-1; c-2', 'a-3; b-2; c-1'], correct: 1 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Juftlang: I-briologiya; II-algologiya; III-lixenologiya. a) suvo‘tlarni o‘rganuvchi fan; b) lishayniklarni; c) yo‘sinlarni o‘rganuvchi fan', options: ['I-b; II-a; III-c', 'I-a; II-c; III-b', 'I-c; II-a; III-b', 'I-c; II-b; III-a'], correct: 2 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Quyidagi qaysi fan qazilma o‘simliklar to‘g‘risida?', options: ['geobotanika', 'embriologiya', 'sistematika', 'paleobotanika'], correct: 3 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Keltirilgan o‘simliklardan qaysilari chorva mollari uchun to‘yimli ozuqa hisoblanadi? 1) rafleziya; 2) keyreuk; 3) akatsiya; 4) shuvoq; 5) beda; 6) zarpechak; 7) na’matak; 8) saksovul', options: ['1, 3, 5, 7', '2, 4, 6, 8', '1, 3, 6, 7', '2, 4, 5, 8'], correct: 3 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Quyidagi o‘simliklardan qaysi biri O‘zbekiston Respublikasi „Qizil kitob“iga kiritilgan?', options: ['shuvoq', 'shirach', 'nilufar', 'izen'], correct: 1 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Gulli o‘simliklar uchun qaysilari vegetativ organ hisoblanadi? a) barg; b) meva; c) ildiz; d) gul; f) poya; g) urug‘', options: ['a, d, g', 'b, c, f', 'a, c, f', 'b, d, g'], correct: 2 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Diametri 1 m keladigan ulkan gul qayerda uchraydi?', options: ['Seyshel orolida', 'Sumatra orolida', 'Kanar orolida', 'Mamlakatimizda'], correct: 1 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Mamlakatimizda tabiat ko‘rki bo‘lgan o‘simliklarni toping.', options: ['xolmon, sallagul', 'safsan, pista', 'baobab, saksovul', 'qayrog‘och, terak'], correct: 0 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Ajdar daraxtiga xos xususiyatni aniqlang.', options: ['tanasida 200 l gacha suv saqlaydi', 'Kanar orollarida uchraydi', 'mevasi 10 yilda pishib yetiladi', 'ulkan gulli o‘simlik hisoblanadi'], correct: 1 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Mamlakatimizdagi noyob mevali o‘simliklarni ajrating: 1) suv qaroqchi; 2) qandim; 3) safsan; 4) seyshel palmasi; 5) bodom; 6) saksovul; 7) pista', options: ['1, 4, 6', '2, 3, 5', '4, 6, 7', '3, 5, 7'], correct: 3 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'O‘n yillar mobaynida mevasi pishib yetiladigan, og‘irligi 25 kg yetadigan o‘simlik bilan bog‘liq javobni toping.', options: ['Meksika kaktuslari hisoblanadi', 'Seyshel orolida o‘sadi', 'Sumatra orolida uchraydi', 'Kanar orollarida o‘sadi'], correct: 1 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'O‘lkamizda jazirama issiqqa bardosh berib, qum uyumlarida o‘sadigan, barglari arang ko‘rinadigan o‘simliklar: I-safsan; II-qandim; III-shuvoq; IV-saksovul; V-yantoq', options: ['III, V', 'IV, V', 'II, IV', 'I, III'], correct: 2 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Qaysi o‘simlikning guli suv yuzasida ochilib, poyasi suv tagida bo‘ladi?', options: ['suv qaroqchisi', 'suv nilufari', 'suv qirqqulog‘i', 'ko‘zagul'], correct: 1 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Mamlakatimizdagi tabobatda ishlatiladigan o‘simliklar qatorini aniqlang.', options: ['suvqalampir, chakanda', 'safsan, pista', 'suv qaroqchisi, nilufar', 'xolmon, shirach'], correct: 0 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Gulli o‘simliklarning xilma-xilligi ................... ning o‘zgarishi bilan bog‘liq.', options: ['yosh', 'son', 'sistematik birligi', 'ekologik sharoit'], correct: 3 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Shox-shabbasi yoyiq bo‘lgan o‘simliklarni ajrating: 1) qarag‘ay; 2) yong‘oq; 3) sadaqayrog‘och; 4) shaftoli; 5) terak; 6) olma', options: ['1, 3, 6', '1, 2, 5', '2, 4, 6', '1, 3, 5'], correct: 2 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Yarimbuta (a) va buta (b) larni juftlang: 1) qoraqat; 2) itsigak; 3) maymunjon; 4) shuvoq; 5) singirtak; 6) sarsazan; 7) uchqat; 8) teresken', options: ['a-2,4,6,8; b-1,3,5,7', 'a-1,4,5,7; b-2,3,6,8', 'a-2,3,6,7; b-1,4,5,8', 'a-1,3,5,7; b-2,4,6,8'], correct: 0 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Shox-shabbasi g‘uj va tik bo‘lgan daraxtlarni aniqlang.', options: ['sadaqayrog‘och, archa', 'terak, qarag‘ay', 'baobab, saksovul', 'qayrog‘och, terak'], correct: 1 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Hujayrani kim kashf etgan?', options: ['Robert Braun', 'O‘ktam Pratov', 'Anton Levenguk', 'Robert Guk'], correct: 3 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'O‘simlik hujayrasining ............... kletchatkadan iborat bo‘lib, tiniq va mustahkam bo‘ladi.', options: ['qobig‘i', 'sitoplazma', 'yadro', 'vakuola'], correct: 0 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'U rangsiz, tiniq, suyuq yoki shilimshiq holda bo‘lib, doimo harakatlanib turadi. Bu ta’rif hujayraning qaysi qismiga tegishli?', options: ['vakuola', 'yadro', 'sitoplazma', 'qobig‘i'], correct: 2 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Quyidagi organizmlardan qaysilarida yadro shakllanmagan?', options: ['bakteriya, zamburug‘', 'ko‘k-yashil suvo‘ti, bakteriya', 'zamburug‘, o‘simlik', 'hayvonlar, bakteriyalar'], correct: 1 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Gul va mevalarga rang beradigan o‘simlik hujayrasida uchraydigan plastida xilini aniqlang.', options: ['xloroplastlar', 'xromoplastlar', 'leykoplastlar', 'vakuolalar'], correct: 1 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'O‘simlik hujayrasining plastidalarining qaysi xilida xlorofill pigmenti mavjud bo‘lib, fotosintez jarayoni amalga oshadi?', options: ['xloroplastlar', 'xromoplastlar', 'leykoplastlar', 'vakuolalar'], correct: 0 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Zamburug‘ hujayrasida quyidagilardan qaysi biri mavjud emas?', options: ['hujayra qobig‘i', 'plastidalar', 'sitoplazma', 'yadro'], correct: 1 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'G‘o‘za chigitining bitta hujayrasining uzunligini aniqlang.', options: ['2 – 3 sm', '1 – 2 sm', '3 – 4 sm', '4 – 6 sm'], correct: 2 },
+  { cls: '6', topic: '6-sinf • 1–5-mavzular', q: 'Qaysi o‘simlik barglari shaffof bo‘lgani uchun uni mikroskopda butunligicha ko‘rsa bo‘ladi?', options: ['nilufar', 'elodeya', 'piyoz', 'g‘o‘za'], correct: 1 },
+  { cls: '6', topic: '6-sinf • 6–10-mavzular', q: 'Qaysi jihatdan o‘xshash bo‘lgan hujayralar yig‘indisiga to‘qima deyiladi?', options: ['vazifasi va tuzilishi', 'shakli va rangi', 'rangi va vazifasi', 'o‘xshash bo‘lmaydi'], correct: 0 },
+  { cls: '6', topic: '6-sinf • 6–10-mavzular', q: 'Qaysi olim tomonidan fanga birinchi bo‘lib „to‘qima“ tushunchasi kiritilgan?', options: ['R. Braun', 'R. Guk', 'N. Gryu', 'Malpigi'], correct: 2 },
+  { cls: '6', topic: '6-sinf • 6–10-mavzular', q: 'O‘simliklar uchun xos to‘qimalarni ko‘rsating: 1) epiteliy; 2) ajratuvchi; 3) meristema; 4) biriktiruvchi; 5) asosiy; 6) o‘tkazuvchi; 7) nerv; 8) qoplovchi; 9) muskul', options: ['1, 3, 6, 8', '2, 3, 5, 6, 8', '4, 5, 7, 9', '1, 4, 6, 7'], correct: 1 },
+  { cls: '6', topic: '6-sinf • 6–10-mavzular', q: 'Keltirilgan asarlardan qay biri N. Gryuga tegishli?', options: ['„Quyosh, hayot, xlorofil“', '„Ekologiya“', '„Hayvonlar kelib chiqishi“', '„O‘simliklar anatomiyasi“'], correct: 3 },
+  { cls: '6', topic: '6-sinf • 6–10-mavzular', q: '„Bu to‘qima 3 ga ya’ni; epiderma, periderma, postloq kabilarga bo‘linadi.“ Ushbu ma’lumotlar qaysi to‘qima uchun xos?', options: ['ajratuvchi', 'mexanik', 'qoplovchi', 'asosiy'], correct: 2 },
+  { cls: '6', topic: '6-sinf • 6–10-mavzular', q: 'Qaysi to‘qima o‘simlikning novdasi va ildizining uchki hamda yon qismida halqa shaklida joylashib, bo‘yiga va eniga o‘sishini ta’minlaydi?', options: ['asosiy', 'qoplovchi', 'mexanik', 'hosil qiluvchi'], correct: 3 },
+  { cls: '6', topic: '6-sinf • 6–10-mavzular', q: 'Kambiy o‘simlikning qaysi to‘qimasi uchun xos?', options: ['mexanik', 'hosil qiluvchi', 'asosiy', 'qoplovchi'], correct: 1 },
+  { cls: '6', topic: '6-sinf • 6–10-mavzular', q: 'O‘simlik organlariga mustahkamlik (tayanch) berish vazifasini bajaruvchi to‘qima xilini aniqlang.', options: ['qoplovchi', 'meristema', 'asosiy', 'mexanik'], correct: 3 },
+  { cls: '6', topic: '6-sinf • 6–10-mavzular', q: 'Poya va ildizning o‘tkazuvchi to‘qimalari qaysilar?', options: ['sklerenxima, kollenxima', 'periderma, epiderma', 'floema, ksilema', 'xlorenxima, parenxima'], correct: 2 },
+  { cls: '6', topic: '6-sinf • 6–10-mavzular', q: 'Qaysi ildiz zonasi ildiz tukchalari bilan ta’minlangan?', options: ['o‘tkazuvchi', 'so‘ruvchi', 'o‘suvchi', 'bo‘linuvchi'], correct: 1 },

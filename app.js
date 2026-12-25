@@ -34,20 +34,22 @@ function initApp() {
   setTimeout(connectDB, 200);
 }
 
-// ADMIN TUGMASI BOSILGANDA PAROL SO'RASH (Ayyub2027)
-function checkAdminAccess(btn) {
-  if (localStorage.getItem('is_yashnarov_admin') === 'true') {
-    switchTab('admin', btn);
-    return;
+let logoClicks = 0;
+document.getElementById('secret-admin-trigger').addEventListener('click', () => {
+  logoClicks++;
+  if (logoClicks >= 5) {
+    logoClicks = 0;
+    const pass = prompt('👑 Admin parolini kiriting:');
+    if (pass === ADMIN_PASS) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('tab-admin').classList.add('active');
+      loadAdminPanel();
+    } else if (pass !== null) {
+      alert('❌ Parol noto‘g‘ri!');
+    }
   }
-  const pass = prompt('👑 Admin panel parolini kiriting:');
-  if (pass === ADMIN_PASS) {
-    localStorage.setItem('is_yashnarov_admin', 'true');
-    switchTab('admin', btn);
-  } else if (pass !== null) {
-    alert('❌ Parol noto‘g‘ri!');
-  }
-}
+});
 
 async function connectDB() {
   if (!window.supabase) return;
@@ -154,17 +156,7 @@ function renderUpgrades() {
   document.getElementById('upgrades-container').innerHTML = UPGRADES.map(u => {
     const lvl = state.upgrades[u.id] || 0;
     const cost = Math.floor(u.baseCost * Math.pow(1.5, lvl));
-    return `
-      <div class="upgrade-item">
-        <div>
-          <b>${u.name}</b> <small>(Lvl ${lvl})</small>
-          <div style="font-size:12px; color:#94a3b8">${u.desc}</div>
-        </div>
-        <button class="buy-btn" ${state.coins < cost ? 'disabled' : ''} onclick="buyUpgrade('${u.id}', ${cost}, ${u.power})">
-          ⚡ ${cost.toLocaleString()}
-        </button>
-      </div>
-    `;
+    return '<div class="upgrade-item"><div><b>' + u.name + '</b> <small>(Lvl ' + lvl + ')</small><div style="font-size:12px; color:#94a3b8">' + u.desc + '</div></div><button class="buy-btn" ' + (state.coins < cost ? 'disabled' : '') + ' onclick="buyUpgrade(\'' + u.id + '\',' + cost + ',' + u.power + ')">⚡ ' + cost.toLocaleString() + '</button></div>';
   }).join('');
 }
 
@@ -188,37 +180,35 @@ function selectClass(cls, btn) {
 function loadQuestion() {
   const box = document.getElementById('quiz-box');
   if (typeof QUESTIONS === 'undefined') {
-    box.innerHTML = '<p style="text-align:center; padding:20px; color:#ff4d6d;">⚠️ data.js topilmadi! GitHub’da fayl nomi aniq data.js ekanini tekshiring.</p>';
+    box.innerHTML = '<p style="text-align:center; padding:20px; color:#ff4d6d;">⚠️ data.js yuklanmadi!</p>';
     return;
   }
   const list = QUESTIONS.filter(q => String(q.cls) === String(currentFilter));
   if (!list.length) {
-    box.innerHTML = `<p style="text-align:center; padding:20px;">📚 <b>${currentFilter}-sinf</b> testlari tez orada yuklanadi!</p>`;
+    box.innerHTML = '<p style="text-align:center; padding:20px;">📚 <b>' + currentFilter + '-sinf</b> testlari tez orada yuklanadi!</p>';
     return;
   }
   const q = list[currentQIndex % list.length];
-  box.innerHTML = `
-    <div class="q-meta">${q.topic} • Savol ${(currentQIndex % list.length) + 1}/${list.length} • +250 ⚡</div>
-    <div class="q-text">${q.q}</div>
-    ${q.options.map((opt, idx) => `
-      <button class="opt-btn" onclick="checkAnswer(this, ${idx}, ${q.correct}, 'test')">${opt}</button>
-    `).join('')}
-    <div style="text-align:center; margin-top:10px; font-size:11px; color:#64748b;">Tayyorladi: @yashnarov_bio</div>
-  `;
+  let html = '<div class="q-meta">' + q.topic + ' • Savol ' + ((currentQIndex % list.length) + 1) + '/' + list.length + ' • +250 ⚡</div>';
+  html += '<div class="q-text">' + q.q + '</div>';
+  q.options.forEach((opt, idx) => {
+    html += '<button class="opt-btn" onclick="checkAnswer(this,' + idx + ',' + q.correct + ',\'test\')">' + opt + '</button>';
+  });
+  html += '<div style="text-align:center; margin-top:10px; font-size:11px; color:#64748b;">Tayyorladi: @yashnarov_bio</div>';
+  box.innerHTML = html;
 }
 
 function loadBlitz() {
   const box = document.getElementById('blitz-box');
   if (typeof BLITZ_QUESTIONS === 'undefined' || !BLITZ_QUESTIONS.length) return;
   const q = BLITZ_QUESTIONS[blitzIndex % BLITZ_QUESTIONS.length];
-  box.innerHTML = `
-    <div class="q-meta">⚡ Blits Savol #${(blitzIndex % BLITZ_QUESTIONS.length) + 1} • +300 ⚡</div>
-    <div class="q-text">${q.q}</div>
-    ${q.options.map((opt, idx) => `
-      <button class="opt-btn" onclick="checkAnswer(this, ${idx}, ${q.correct}, 'blitz')">${opt}</button>
-    `).join('')}
-    <div style="text-align:center; margin-top:10px; font-size:11px; color:#64748b;">@yashnarov_bio</div>
-  `;
+  let html = '<div class="q-meta">⚡ Blits Savol #' + ((blitzIndex % BLITZ_QUESTIONS.length) + 1) + ' • +300 ⚡</div>';
+  html += '<div class="q-text">' + q.q + '</div>';
+  q.options.forEach((opt, idx) => {
+    html += '<button class="opt-btn" onclick="checkAnswer(this,' + idx + ',' + q.correct + ',\'blitz\')">' + opt + '</button>';
+  });
+  html += '<div style="text-align:center; margin-top:10px; font-size:11px; color:#64748b;">@yashnarov_bio</div>';
+  box.innerHTML = html;
 }
 
 function checkAnswer(btn, chosen, correct, mode) {
@@ -256,26 +246,14 @@ function switchStudy(type, btn) {
 function renderStudy(type) {
   const box = document.getElementById('study-container');
   if (type === 'problems' && typeof PROBLEMS !== 'undefined') {
-    box.innerHTML = PROBLEMS.map((p, i) => `
-      <div class="study-card">
-        <b>${p.title}</b>
-        <p style="font-size:14px; margin:8px 0;">${p.text}</p>
-        <button class="buy-btn" style="font-size:12px; padding:6px 12px;" onclick="toggleSol(${i})">👁 Yechimini ko‘rish (+100 ⚡)</button>
-        <div class="solution-box" id="sol-${i}">${p.answer}</div>
-      </div>
-    `).join('');
+    box.innerHTML = PROBLEMS.map((p, i) => '<div class="study-card"><b>' + p.title + '</b><p style="font-size:14px; margin:8px 0;">' + p.text + '</p><button class="buy-btn" style="font-size:12px; padding:6px 12px;" onclick="toggleSol(' + i + ')">👁 Yechimini ko‘rish (+100 ⚡)</button><div class="solution-box" id="sol-' + i + '">' + p.answer + '</div></div>').join('');
   } else if (typeof THEORY !== 'undefined') {
-    box.innerHTML = THEORY.map(t => `
-      <div class="study-card" style="border-left-color: var(--neon-green);">
-        <b>${t.title}</b>
-        <p style="font-size:14px; margin-top:8px; line-height:1.5;">${t.text}</p>
-      </div>
-    `).join('');
+    box.innerHTML = THEORY.map(t => '<div class="study-card" style="border-left-color: var(--neon-green);"><b>' + t.title + '</b><p style="font-size:14px; margin-top:8px; line-height:1.5;">' + t.text + '</p></div>').join('');
   }
 }
 
 function toggleSol(idx) {
-  const el = document.getElementById(`sol-${idx}`);
+  const el = document.getElementById('sol-' + idx);
   if (el && el.style.display !== 'block') {
     el.style.display = 'block';
     addReward(100, 15);
@@ -291,8 +269,3 @@ async function loadLeaderboard() {
   let myRankText = '50+';
   listEl.innerHTML = data.map((u, idx) => {
     const pos = idx + 1;
-    const isMe = Number(u.telegram_id) === Number(tgUser.id);
-    if (isMe) myRankText = `#${pos}`;
-    const medal = pos === 1 ? '🥇' : pos === 2 ? '🥈' : pos === 3 ? '🥉' : `#${pos}`;
-    return `
-      <div class="rank-row ${isMe ? 'me' : ''}">

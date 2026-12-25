@@ -6,11 +6,11 @@
   <title>@yashnarov_bio — Biologiya Laboratoriyasi</title>
   <script src="https://telegram.org"></script>
   <script src="https://jsdelivr.net" defer></script>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <header class="top-bar">
-    <div class="brand">
+    <div class="brand" onclick="openAdminPrompt()">
       <span class="dna-spin">🧬</span>
       <div>
         <div class="brand-name">@yashnarov_bio</div>
@@ -29,7 +29,6 @@
   </div>
 
   <main id="app-content">
-    <!-- 1. LABORATORIYA -->
     <section id="tab-lab" class="tab-section active">
       <div class="hero-card">
         <div class="lab-icon" id="main-bio-btn" onclick="tapBio()">🦠</div>
@@ -38,19 +37,14 @@
         <div class="tap-power">+<span id="tap-power-val">1</span> ATP / bosish</div>
       </div>
 
-      <!-- @yashnarov_bio Reklama va Bonus -->
       <div class="promo-card">
         <div class="promo-header">
           <span>🔥 Rasmiy sahifalar: <b>@yashnarov_bio</b></span>
           <span class="bonus-badge" id="bonus-status">+5,000 ⚡</span>
         </div>
         <div class="promo-buttons">
-          <a href="https://t.me" target="_blank" class="social-btn tg" onclick="claimSocialBonus()">
-            ✈️ Telegram kanal
-          </a>
-          <a href="https://instagram.com" target="_blank" class="social-btn ig" onclick="claimSocialBonus()">
-            📸 Instagram
-          </a>
+          <a href="https://t.me" target="_blank" class="social-btn tg" onclick="claimSocialBonus()">✈️ Telegram kanal</a>
+          <a href="https://instagram.com" target="_blank" class="social-btn ig" onclick="claimSocialBonus()">📸 Instagram</a>
         </div>
       </div>
 
@@ -58,7 +52,6 @@
       <div class="upgrade-list" id="upgrades-container"></div>
     </section>
 
-    <!-- 2. TESTLAR (6-11 SINFLAR) -->
     <section id="tab-tests" class="tab-section">
       <div class="class-selector">
         <button class="cls-btn active" onclick="selectClass('6', this)">6-sinf</button>
@@ -71,7 +64,6 @@
       <div id="quiz-box" class="quiz-card"></div>
     </section>
 
-    <!-- 3. SAVOL-JAVOB (BLITS O'YIN) -->
     <section id="tab-blitz" class="tab-section">
       <div class="rank-header">
         <h3>❓ Tezkor Savol-Javob</h3>
@@ -80,7 +72,6 @@
       <div id="blitz-box" class="quiz-card"></div>
     </section>
 
-    <!-- 4. MASALALAR VA NAZARIYA -->
     <section id="tab-study" class="tab-section">
       <div class="sub-tabs">
         <button class="sub-btn active" onclick="switchStudy('problems', this)">🧬 Masalalar</button>
@@ -89,7 +80,6 @@
       <div id="study-container"></div>
     </section>
 
-    <!-- 5. JONLI REYTING -->
     <section id="tab-rank" class="tab-section">
       <div class="rank-header">
         <h3>🏆 Jonli Reyting (Real O‘quvchilar)</h3>
@@ -98,7 +88,6 @@
       <div class="leaderboard-list" id="leaderboard-list"></div>
     </section>
 
-    <!-- 6. FAQAT ADMIN PANEL (@yashnarov) -->
     <section id="tab-admin" class="tab-section">
       <div class="rank-header">
         <h3>👑 Admin Nazorat Paneli</h3>
@@ -108,16 +97,16 @@
     </section>
   </main>
 
-  <nav class="bottom-nav" id="bottom-nav">
+  <nav class="bottom-nav">
     <button class="nav-item active" onclick="switchTab('lab', this)"><span>🧪</span><small>Lab</small></button>
     <button class="nav-item" onclick="switchTab('tests', this)"><span>📝</span><small>Testlar</small></button>
     <button class="nav-item" onclick="switchTab('blitz', this)"><span>❓</span><small>Savol-Javob</small></button>
     <button class="nav-item" onclick="switchTab('study', this)"><span>📖</span><small>Nazariya</small></button>
     <button class="nav-item" onclick="switchTab('rank', this)"><span>🏆</span><small>Reyting</small></button>
-    <button class="nav-item" id="admin-nav-btn" style="display:none; color:#facc15;" onclick="switchTab('admin', this)"><span>👑</span><small>Admin</small></button>
+    <button class="nav-item" style="color:#facc15;" onclick="checkAdminAccess(this)"><span>👑</span><small>Admin</small></button>
   </nav>
 
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

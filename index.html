@@ -5,18 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>@yashnarov_bio — Biologiya Laboratoriyasi</title>
   <script src="https://telegram.org"></script>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net" defer></script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Yuqori brend va profil paneli -->
   <header class="top-bar">
     <div class="brand">
       <span class="dna-spin">🧬</span>
       <div>
         <div class="brand-name">@yashnarov_bio</div>
-        <div class="user-sub" id="user-name">Yuklanmoqda...</div>
+        <div class="user-sub" id="user-name">Biolog</div>
       </div>
     </div>
     <div class="stats-pill">
@@ -25,29 +23,25 @@
     </div>
   </header>
 
-  <!-- XP Progress bar -->
   <div class="xp-container">
     <div class="xp-bar" id="xp-bar"></div>
     <span class="xp-text" id="xp-text">0 / 100 XP</span>
   </div>
 
-  <!-- Asosiy sahifalar konteyneri -->
   <main id="app-content">
-    
-    <!-- 1. LABORATORIYA (O'YIN) -->
+    <!-- 1. LABORATORIYA -->
     <section id="tab-lab" class="tab-section active">
       <div class="hero-card">
-        <div class="pulse-ring"></div>
         <div class="lab-icon" id="main-bio-btn" onclick="tapBio()">🦠</div>
         <h3>Bio-Reaktor</h3>
         <p>Hujayrani bosing yoki test yechib ATP energiya yig‘ing!</p>
         <div class="tap-power">+<span id="tap-power-val">1</span> ATP / bosish</div>
       </div>
 
-      <!-- Ijtimoiy tarmoq reklamasi va Bonus -->
+      <!-- @yashnarov_bio Reklama va Bonus -->
       <div class="promo-card">
         <div class="promo-header">
-          <span>🔥 Rasmiy sahifalarimiz: <b>@yashnarov_bio</b></span>
+          <span>🔥 Rasmiy sahifalar: <b>@yashnarov_bio</b></span>
           <span class="bonus-badge" id="bonus-status">+5,000 ⚡</span>
         </div>
         <div class="promo-buttons">
@@ -60,60 +54,67 @@
         </div>
       </div>
 
-      <!-- Laboratoriya jihozlarini kuchaytirish -->
       <h4 class="section-title">🔬 Laboratoriya jihozlari</h4>
       <div class="upgrade-list" id="upgrades-container"></div>
     </section>
 
-    <!-- 2. TESTLAR (5-11 SINFLAR) -->
+    <!-- 2. TESTLAR (6-11 SINFLAR) -->
     <section id="tab-tests" class="tab-section">
-      <div class="class-selector" id="class-selector">
-        <button class="cls-btn active" onclick="selectClass('all', this)">Barchasi</button>
-        <button class="cls-btn" onclick="selectClass('5', this)">5-sinf</button>
-        <button class="cls-btn" onclick="selectClass('6', this)">6-sinf</button>
+      <div class="class-selector">
+        <button class="cls-btn active" onclick="selectClass('6', this)">6-sinf</button>
         <button class="cls-btn" onclick="selectClass('7', this)">7-sinf</button>
         <button class="cls-btn" onclick="selectClass('8', this)">8-sinf</button>
-        <button class="cls-btn" onclick="selectClass('9-11', this)">9-11-sinf</button>
+        <button class="cls-btn" onclick="selectClass('9', this)">9-sinf</button>
+        <button class="cls-btn" onclick="selectClass('10', this)">10-sinf</button>
+        <button class="cls-btn" onclick="selectClass('11', this)">11-sinf</button>
       </div>
       <div id="quiz-box" class="quiz-card"></div>
     </section>
 
-    <!-- 3. MASALALAR VA NAZARIYA -->
+    <!-- 3. SAVOL-JAVOB (BLITS O'YIN) -->
+    <section id="tab-blitz" class="tab-section">
+      <div class="rank-header">
+        <h3>❓ Tezkor Savol-Javob</h3>
+        <p>Har bir to‘g‘ri javob uchun <b>+300 ⚡ ATP</b>!</p>
+      </div>
+      <div id="blitz-box" class="quiz-card"></div>
+    </section>
+
+    <!-- 4. MASALALAR VA NAZARIYA -->
     <section id="tab-study" class="tab-section">
       <div class="sub-tabs">
-        <button class="sub-btn active" onclick="switchStudy('problems', this)">🧬 Genetika Masalalar</button>
+        <button class="sub-btn active" onclick="switchStudy('problems', this)">🧬 Masalalar</button>
         <button class="sub-btn" onclick="switchStudy('theory', this)">📖 Nazariya</button>
       </div>
       <div id="study-container"></div>
     </section>
 
-    <!-- 4. JONLI REYTING (FAQAT REAL ODAMLAR) -->
+    <!-- 5. JONLI REYTING -->
     <section id="tab-rank" class="tab-section">
       <div class="rank-header">
-        <h3>🏆 Jonli Reyting (Top-50)</h3>
-        <p>Faqat real o‘quvchilar • Sizning o‘rningiz: <b id="my-rank">#-</b></p>
+        <h3>🏆 Jonli Reyting (Real O‘quvchilar)</h3>
+        <p>Sizning o‘rningiz: <b id="my-rank">#-</b></p>
       </div>
-      <div class="leaderboard-list" id="leaderboard-list">
-        <div class="loader">Reyting yuklanmoqda...</div>
-      </div>
+      <div class="leaderboard-list" id="leaderboard-list"></div>
     </section>
 
+    <!-- 6. FAQAT ADMIN PANEL (@yashnarov) -->
+    <section id="tab-admin" class="tab-section">
+      <div class="rank-header">
+        <h3>👑 Admin Nazorat Paneli</h3>
+        <p>Jami real o‘quvchilar: <b id="total-users-count">0</b> ta</p>
+      </div>
+      <div id="admin-users-list"></div>
+    </section>
   </main>
 
-  <!-- Pastki navigatsiya -->
-  <nav class="bottom-nav">
-    <button class="nav-item active" onclick="switchTab('lab', this)">
-      <span>🧪</span><small>Lab</small>
-    </button>
-    <button class="nav-item" onclick="switchTab('tests', this)">
-      <span>📝</span><small>Testlar</small>
-    </button>
-    <button class="nav-item" onclick="switchTab('study', this)">
-      <span>🧬</span><small>Masala/Nazariya</small>
-    </button>
-    <button class="nav-item" onclick="switchTab('rank', this)">
-      <span>🏆</span><small>Reyting</small>
-    </button>
+  <nav class="bottom-nav" id="bottom-nav">
+    <button class="nav-item active" onclick="switchTab('lab', this)"><span>🧪</span><small>Lab</small></button>
+    <button class="nav-item" onclick="switchTab('tests', this)"><span>📝</span><small>Testlar</small></button>
+    <button class="nav-item" onclick="switchTab('blitz', this)"><span>❓</span><small>Savol-Javob</small></button>
+    <button class="nav-item" onclick="switchTab('study', this)"><span>📖</span><small>Nazariya</small></button>
+    <button class="nav-item" onclick="switchTab('rank', this)"><span>🏆</span><small>Reyting</small></button>
+    <button class="nav-item" id="admin-nav-btn" style="display:none; color:#facc15;" onclick="switchTab('admin', this)"><span>👑</span><small>Admin</small></button>
   </nav>
 
   <script src="data.js"></script>

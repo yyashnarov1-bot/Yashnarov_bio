@@ -3,10 +3,10 @@ const SUPABASE_KEY = 'sb_publishable_NsiOsjnot1nQsmpLk0FaFw_olfWansA';
 const ADMIN_PASS = 'Ayyub2027';
 
 let db = null;
-const tg = window.Telegram?.WebApp;
+const tg = window.Telegram ? window.Telegram.WebApp : null;
 if (tg) { tg.expand(); tg.ready(); }
 
-const tgUser = tg?.initDataUnsafe?.user || {
+const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {
   id: 999000111,
   first_name: 'Biolog',
   username: 'yashnarov'
@@ -35,18 +35,18 @@ function initApp() {
 }
 
 let logoClicks = 0;
-document.getElementById('secret-admin-trigger').addEventListener('click', () => {
+document.getElementById('secret-admin-trigger').addEventListener('click', function() {
   logoClicks++;
   if (logoClicks >= 5) {
     logoClicks = 0;
-    const pass = prompt('👑 Admin parolini kiriting:');
+    const pass = prompt('Admin parolini kiriting:');
     if (pass === ADMIN_PASS) {
       document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
       document.getElementById('tab-admin').classList.add('active');
       loadAdminPanel();
     } else if (pass !== null) {
-      alert('❌ Parol noto‘g‘ri!');
+      alert('Parol notogri!');
     }
   }
 });
@@ -54,12 +54,12 @@ document.getElementById('secret-admin-trigger').addEventListener('click', () => 
 async function connectDB() {
   if (!window.supabase) return;
   db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  const { data } = await db.from('users').select('*').eq('telegram_id', tgUser.id).single();
-  if (data) {
-    state.coins = Math.max(state.coins, Number(data.coins) || 0);
-    state.xp = Math.max(state.xp, Number(data.xp) || 0);
-    state.level = Math.max(state.level, Number(data.level) || 1);
-    state.subBonus = state.subBonus || Boolean(data.sub_bonus);
+  const res = await db.from('users').select('*').eq('telegram_id', tgUser.id).single();
+  if (res.data) {
+    state.coins = Math.max(state.coins, Number(res.data.coins) || 0);
+    state.xp = Math.max(state.xp, Number(res.data.xp) || 0);
+    state.level = Math.max(state.level, Number(res.data.level) || 1);
+    state.subBonus = state.subBonus || Boolean(res.data.sub_bonus);
     saveLocal();
     updateUI();
   } else {
@@ -89,7 +89,7 @@ function syncDB() {
   saveLocal();
   if (!db) return;
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(async () => {
+  syncTimer = setTimeout(async function() {
     await db.from('users').upsert({
       telegram_id: tgUser.id,
       full_name: tgUser.first_name + (tgUser.last_name ? ' ' + tgUser.last_name : ''),
@@ -105,14 +105,14 @@ function syncDB() {
 
 function tapBio() {
   addReward(state.tapPower, 1);
-  if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
   const el = document.createElement('div');
   el.className = 'float-num';
-  el.innerText = `+${state.tapPower} ⚡`;
+  el.innerText = '+' + state.tapPower + ' ATP';
   el.style.left = (window.innerWidth / 2 - 20 + (Math.random() * 60 - 30)) + 'px';
   el.style.top = '220px';
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 800);
+  setTimeout(function() { el.remove(); }, 800);
 }
 
 function addReward(coinsAmt, xpAmt) {
@@ -140,11 +140,11 @@ function updateUI() {
   document.getElementById('tap-power-val').innerText = state.tapPower;
   const needed = state.level * 100;
   document.getElementById('xp-bar').style.width = Math.min(100, (state.xp / needed) * 100) + '%';
-  document.getElementById('xp-text').innerText = `${state.xp} / ${needed} XP`;
+  document.getElementById('xp-text').innerText = state.xp + ' / ' + needed + ' XP';
 
   if (state.subBonus) {
     const b = document.getElementById('bonus-status');
-    b.innerText = '✅ Olingan';
+    b.innerText = 'Olingan';
     b.style.background = '#334155';
     b.style.color = '#94a3b8';
   }
@@ -152,12 +152,35 @@ function updateUI() {
 }
 
 function renderUpgrades() {
+  const box = document.getElementById('upgrades-container');
+  box.innerHTML = '';
   if (typeof UPGRADES === 'undefined') return;
-  document.getElementById('upgrades-container').innerHTML = UPGRADES.map(u => {
+  UPGRADES.forEach(function(u) {
     const lvl = state.upgrades[u.id] || 0;
     const cost = Math.floor(u.baseCost * Math.pow(1.5, lvl));
-    return '<div class="upgrade-item"><div><b>' + u.name + '</b> <small>(Lvl ' + lvl + ')</small><div style="font-size:12px; color:#94a3b8">' + u.desc + '</div></div><button class="buy-btn" ' + (state.coins < cost ? 'disabled' : '') + ' onclick="buyUpgrade(\'' + u.id + '\',' + cost + ',' + u.power + ')">⚡ ' + cost.toLocaleString() + '</button></div>';
-  }).join('');
+    const row = document.createElement('div');
+    row.className = 'upgrade-item';
+
+    const info = document.createElement('div');
+    const title = document.createElement('b');
+    title.innerText = u.name + ' (Lvl ' + lvl + ')';
+    const desc = document.createElement('div');
+    desc.style.fontSize = '12px';
+    desc.style.color = '#94a3b8';
+    desc.innerText = u.desc;
+    info.appendChild(title);
+    info.appendChild(desc);
+
+    const btn = document.createElement('button');
+    btn.className = 'buy-btn';
+    btn.innerText = cost.toLocaleString() + ' ATP';
+    btn.disabled = state.coins < cost;
+    btn.onclick = function() { buyUpgrade(u.id, cost, u.power); };
+
+    row.appendChild(info);
+    row.appendChild(btn);
+    box.appendChild(row);
+  });
 }
 
 function buyUpgrade(id, cost, power) {
@@ -172,61 +195,86 @@ function buyUpgrade(id, cost, power) {
 function selectClass(cls, btn) {
   currentFilter = cls;
   currentQIndex = 0;
-  document.querySelectorAll('.cls-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.cls-btn').forEach(function(b) { b.classList.remove('active'); });
   btn.classList.add('active');
   loadQuestion();
 }
 
 function loadQuestion() {
   const box = document.getElementById('quiz-box');
+  box.innerHTML = '';
   if (typeof QUESTIONS === 'undefined') {
-    box.innerHTML = '<p style="text-align:center; padding:20px; color:#ff4d6d;">⚠️ data.js yuklanmadi!</p>';
+    box.innerText = 'data.js fayli topilmadi!';
     return;
   }
-  const list = QUESTIONS.filter(q => String(q.cls) === String(currentFilter));
+  const list = QUESTIONS.filter(function(q) { return String(q.cls) === String(currentFilter); });
   if (!list.length) {
-    box.innerHTML = '<p style="text-align:center; padding:20px;">📚 <b>' + currentFilter + '-sinf</b> testlari tez orada yuklanadi!</p>';
+    box.innerText = currentFilter + '-sinf testlari tez orada yuklanadi!';
     return;
   }
   const q = list[currentQIndex % list.length];
-  let html = '<div class="q-meta">' + q.topic + ' • Savol ' + ((currentQIndex % list.length) + 1) + '/' + list.length + ' • +250 ⚡</div>';
-  html += '<div class="q-text">' + q.q + '</div>';
-  q.options.forEach((opt, idx) => {
-    html += '<button class="opt-btn" onclick="checkAnswer(this,' + idx + ',' + q.correct + ',\'test\')">' + opt + '</button>';
+  const meta = document.createElement('div');
+  meta.className = 'q-meta';
+  meta.innerText = q.topic + ' • Savol ' + ((currentQIndex % list.length) + 1) + '/' + list.length + ' • +250 ATP';
+
+  const qText = document.createElement('div');
+  qText.className = 'q-text';
+  qText.innerText = q.q;
+
+  box.appendChild(meta);
+  box.appendChild(qText);
+
+  q.options.forEach(function(opt, idx) {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerText = opt;
+    btn.onclick = function() { checkAnswer(btn, idx, q.correct, 'test'); };
+    box.appendChild(btn);
   });
-  html += '<div style="text-align:center; margin-top:10px; font-size:11px; color:#64748b;">Tayyorladi: @yashnarov_bio</div>';
-  box.innerHTML = html;
 }
 
 function loadBlitz() {
   const box = document.getElementById('blitz-box');
+  box.innerHTML = '';
   if (typeof BLITZ_QUESTIONS === 'undefined' || !BLITZ_QUESTIONS.length) return;
   const q = BLITZ_QUESTIONS[blitzIndex % BLITZ_QUESTIONS.length];
-  let html = '<div class="q-meta">⚡ Blits Savol #' + ((blitzIndex % BLITZ_QUESTIONS.length) + 1) + ' • +300 ⚡</div>';
-  html += '<div class="q-text">' + q.q + '</div>';
-  q.options.forEach((opt, idx) => {
-    html += '<button class="opt-btn" onclick="checkAnswer(this,' + idx + ',' + q.correct + ',\'blitz\')">' + opt + '</button>';
+
+  const meta = document.createElement('div');
+  meta.className = 'q-meta';
+  meta.innerText = 'Blits Savol #' + ((blitzIndex % BLITZ_QUESTIONS.length) + 1) + ' • +300 ATP';
+
+  const qText = document.createElement('div');
+  qText.className = 'q-text';
+  qText.innerText = q.q;
+
+  box.appendChild(meta);
+  box.appendChild(qText);
+
+  q.options.forEach(function(opt, idx) {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerText = opt;
+    btn.onclick = function() { checkAnswer(btn, idx, q.correct, 'blitz'); };
+    box.appendChild(btn);
   });
-  html += '<div style="text-align:center; margin-top:10px; font-size:11px; color:#64748b;">@yashnarov_bio</div>';
-  box.innerHTML = html;
 }
 
 function checkAnswer(btn, chosen, correct, mode) {
   const parent = btn.parentElement;
   const allBtns = parent.querySelectorAll('.opt-btn');
-  allBtns.forEach(b => b.disabled = true);
+  allBtns.forEach(function(b) { b.disabled = true; });
 
   if (chosen === correct) {
     btn.classList.add('correct');
     addReward(mode === 'blitz' ? 300 : 250, 30);
-    if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
   } else {
     btn.classList.add('wrong');
     if (allBtns[correct]) allBtns[correct].classList.add('correct');
-    if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
   }
 
-  setTimeout(() => {
+  setTimeout(function() {
     if (mode === 'blitz') {
       blitzIndex++;
       loadBlitz();
@@ -238,34 +286,29 @@ function checkAnswer(btn, chosen, correct, mode) {
 }
 
 function switchStudy(type, btn) {
-  document.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.sub-btn').forEach(function(b) { b.classList.remove('active'); });
   btn.classList.add('active');
   renderStudy(type);
 }
 
 function renderStudy(type) {
   const box = document.getElementById('study-container');
+  box.innerHTML = '';
   if (type === 'problems' && typeof PROBLEMS !== 'undefined') {
-    box.innerHTML = PROBLEMS.map((p, i) => '<div class="study-card"><b>' + p.title + '</b><p style="font-size:14px; margin:8px 0;">' + p.text + '</p><button class="buy-btn" style="font-size:12px; padding:6px 12px;" onclick="toggleSol(' + i + ')">👁 Yechimini ko‘rish (+100 ⚡)</button><div class="solution-box" id="sol-' + i + '">' + p.answer + '</div></div>').join('');
-  } else if (typeof THEORY !== 'undefined') {
-    box.innerHTML = THEORY.map(t => '<div class="study-card" style="border-left-color: var(--neon-green);"><b>' + t.title + '</b><p style="font-size:14px; margin-top:8px; line-height:1.5;">' + t.text + '</p></div>').join('');
-  }
-}
+    PROBLEMS.forEach(function(p) {
+      const card = document.createElement('div');
+      card.className = 'study-card';
+      const title = document.createElement('b');
+      title.innerText = p.title;
+      const text = document.createElement('p');
+      text.style.fontSize = '14px';
+      text.style.margin = '8px 0';
+      text.innerText = p.text;
 
-function toggleSol(idx) {
-  const el = document.getElementById('sol-' + idx);
-  if (el && el.style.display !== 'block') {
-    el.style.display = 'block';
-    addReward(100, 15);
-  }
-}
+      const sol = document.createElement('div');
+      sol.className = 'solution-box';
+      sol.innerText = p.answer;
 
-async function loadLeaderboard() {
-  const listEl = document.getElementById('leaderboard-list');
-  if (!db) { listEl.innerHTML = '<p>Internet bilan ulanmoqda...</p>'; return; }
-  const { data } = await db.from('users').select('*').order('coins', { ascending: false }).limit(50);
-  if (!data) return;
-
-  let myRankText = '50+';
-  listEl.innerHTML = data.map((u, idx) => {
-    const pos = idx + 1;
+      const btn = document.createElement('button');
+      btn.className = 'buy-btn';
+      btn.style.fontSize = '12px';

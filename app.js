@@ -1,25 +1,48 @@
 const SUPABASE_URL = 'https://supabase.co';
 const SUPABASE_KEY = 'sb_publishable_NsiOsjnot1nQsmpLk0FaFw_olfWansA';
 const ADMIN_PASS = 'Ayyub2027';
+
 let db = null;
 const tg = window.Telegram ? window.Telegram.WebApp : null;
 if (tg) { tg.expand(); tg.ready(); }
-const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : { id: 999000111, first_name: 'Biolog', username: 'yashnarov' };
+
+const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {
+  id: 999000111,
+  first_name: 'Biolog',
+  username: 'yashnarov'
+};
+
 let state = {
   coins: Number(localStorage.getItem('bio_coins')) || 0,
   xp: Number(localStorage.getItem('bio_xp')) || 0,
   level: Number(localStorage.getItem('bio_level')) || 1,
+  hp: localStorage.getItem('bio_hp') !== null ? Number(localStorage.getItem('bio_hp')) : 100,
   tapPower: Number(localStorage.getItem('bio_power')) || 1,
   subBonus: localStorage.getItem('bio_bonus') === 'true',
-  upgrades: JSON.parse(localStorage.getItem('bio_upgrades') || '{}')
+  upgrades: JSON.parse(localStorage.getItem('bio_upgrades') || '{}'),
+  correctCount: Number(localStorage.getItem('bio_correct')) || 0,
+  wrongCount: Number(localStorage.getItem('bio_wrong')) || 0,
+  age: localStorage.getItem('bio_age') || '',
+  customName: localStorage.getItem('bio_cname') || tgUser.first_name,
+  lastDaily: localStorage.getItem('bio_daily') || '',
+  solvedProblems: JSON.parse(localStorage.getItem('bio_solved_p') || '[]')
 };
+
 let currentFilter = '6';
-let currentQIndex = 0;
-let blitzIndex = 0;
+let currentQIndex = Number(localStorage.getItem('bio_q_idx')) || 0;
+let blitzIndex = Number(localStorage.getItem('bio_b_idx')) || 0;
 let logoClicks = 0;
+
+function getRankTitle(lvl) {
+  if (lvl >= 20) return 'Akademik (@yashnarov_bio)';
+  if (lvl >= 12) return 'Professor Biolog';
+  if (lvl >= 7) return 'Genetik Tadqiqotchi';
+  if (lvl >= 3) return 'Bio-Laborant';
+  return 'Yosh Botanik';
+}
+
 function initApp() {
-  const nameEl = document.getElementById('user-name');
-  if (nameEl) nameEl.innerText = tgUser.first_name;
+  checkDailyBonus();
   const trigger = document.getElementById('secret-admin-trigger');
   if (trigger) {
     trigger.onclick = function() {
@@ -32,8 +55,6 @@ function initApp() {
           document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
           document.getElementById('tab-admin').classList.add('active');
           loadAdminPanel();
-        } else if (pass !== null) {
-          alert('Parol notogri!');
         }
       }
     };
@@ -42,8 +63,22 @@ function initApp() {
   loadQuestion();
   loadBlitz();
   renderStudy('problems');
-  setTimeout(connectDB, 200);
+  renderProfile();
+  connectDB();
 }
+
+// KUNLIK BONUS KAMAYTIRILDI (+200 ATP)
+function checkDailyBonus() {
+  const today = new Date().toDateString();
+  if (state.lastDaily !== today) {
+    state.lastDaily = today;
+    state.coins += 200;
+    state.hp = 100;
+    saveLocal();
+    setTimeout(function() { alert('🔥 Kunlik tashrif bonusi: +200 ⚡ ATP va 100 ❤️ HP berildi!'); }, 600);
+  }
+}
+
 async function connectDB() {
   try {
     if (!window.supabase) return;
@@ -59,7 +94,7 @@ async function connectDB() {
     } else {
       await db.from('users').insert([{
         telegram_id: tgUser.id,
-        full_name: tgUser.first_name + (tgUser.last_name ? ' ' + tgUser.last_name : ''),
+        full_name: state.customName,
         username: tgUser.username || '',
         coins: state.coins,
         xp: state.xp,
@@ -69,14 +104,25 @@ async function connectDB() {
     }
   } catch (e) {}
 }
+
 function saveLocal() {
   localStorage.setItem('bio_coins', state.coins);
   localStorage.setItem('bio_xp', state.xp);
   localStorage.setItem('bio_level', state.level);
+  localStorage.setItem('bio_hp', state.hp);
   localStorage.setItem('bio_power', state.tapPower);
   localStorage.setItem('bio_bonus', state.subBonus);
   localStorage.setItem('bio_upgrades', JSON.stringify(state.upgrades));
+  localStorage.setItem('bio_correct', state.correctCount);
+  localStorage.setItem('bio_wrong', state.wrongCount);
+  localStorage.setItem('bio_age', state.age);
+  localStorage.setItem('bio_cname', state.customName);
+  localStorage.setItem('bio_daily', state.lastDaily);
+  localStorage.setItem('bio_solved_p', JSON.stringify(state.solvedProblems));
+  localStorage.setItem('bio_q_idx', currentQIndex);
+  localStorage.setItem('bio_b_idx', blitzIndex);
 }
+
 let syncTimer;
 function syncDB() {
   saveLocal();
@@ -86,7 +132,7 @@ function syncDB() {
     try {
       await db.from('users').upsert({
         telegram_id: tgUser.id,
-        full_name: tgUser.first_name + (tgUser.last_name ? ' ' + tgUser.last_name : ''),
+        full_name: state.customName,
         username: tgUser.username || '',
         coins: state.coins,
         xp: state.xp,
@@ -95,8 +141,24 @@ function syncDB() {
         updated_at: new Date().toISOString()
       });
     } catch (e) {}
-  }, 800);
+  }, 600);
 }
+
+function changeHP(amount) {
+  state.hp = Math.max(0, Math.min(100, state.hp + amount));
+  updateUI();
+  saveLocal();
+}
+
+function healHP() {
+  if (state.hp >= 100) { alert('Joningiz allaqachon 100 HP!'); return; }
+  if (state.coins < 300) { alert('Kamida 300 ⚡ ATP kerak!'); return; }
+  state.coins -= 300;
+  state.hp = 100;
+  updateUI();
+  syncDB();
+}
+
 function tapBio() {
   addReward(state.tapPower, 1);
   if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
@@ -108,6 +170,7 @@ function tapBio() {
   document.body.appendChild(el);
   setTimeout(function() { el.remove(); }, 800);
 }
+
 function addReward(coinsAmt, xpAmt) {
   state.coins += coinsAmt;
   state.xp += xpAmt;
@@ -115,23 +178,29 @@ function addReward(coinsAmt, xpAmt) {
   if (state.xp >= needed) {
     state.xp -= needed;
     state.level += 1;
+    state.hp = 100;
   }
   updateUI();
   syncDB();
 }
+
 function claimSocialBonus() {
   if (state.subBonus) return;
   state.subBonus = true;
-  addReward(5000, 150);
+  addReward(1000, 100);
   updateUI();
 }
+
 function updateUI() {
+  document.getElementById('user-name').innerText = state.customName + ' • ' + getRankTitle(state.level);
+  document.getElementById('hp-display').innerText = state.hp;
   document.getElementById('coins-display').innerText = state.coins.toLocaleString();
   document.getElementById('level-display').innerText = state.level;
   document.getElementById('tap-power-val').innerText = state.tapPower;
   const needed = state.level * 100;
   document.getElementById('xp-bar').style.width = Math.min(100, (state.xp / needed) * 100) + '%';
   document.getElementById('xp-text').innerText = state.xp + ' / ' + needed + ' XP';
+
   if (state.subBonus) {
     const b = document.getElementById('bonus-status');
     b.innerText = 'Olingan';
@@ -140,13 +209,11 @@ function updateUI() {
   }
   renderUpgrades();
 }
+
 function renderUpgrades() {
   const box = document.getElementById('upgrades-container');
   box.innerHTML = '';
-  const list = (typeof UPGRADES !== 'undefined') ? UPGRADES : [
-    { id: 'micro', name: 'Optik Mikroskop', desc: 'Har bosishga +2 ATP', baseCost: 100, power: 2 },
-    { id: 'dna_seq', name: 'DNK Sekvenatori', desc: 'Har bosishga +5 ATP', baseCost: 500, power: 5 }
-  ];
+  const list = (typeof UPGRADES !== 'undefined') ? UPGRADES : [];
   list.forEach(function(u) {
     const lvl = state.upgrades[u.id] || 0;
     const cost = Math.floor(u.baseCost * Math.pow(1.5, lvl));
@@ -171,6 +238,7 @@ function renderUpgrades() {
     box.appendChild(row);
   });
 }
+
 function buyUpgrade(id, cost, power) {
   if (state.coins < cost) return;
   state.coins -= cost;
@@ -179,34 +247,35 @@ function buyUpgrade(id, cost, power) {
   updateUI();
   syncDB();
 }
+
 function selectClass(cls, btn) {
   currentFilter = cls;
-  currentQIndex = 0;
   document.querySelectorAll('.cls-btn').forEach(function(b) { b.classList.remove('active'); });
   btn.classList.add('active');
   loadQuestion();
 }
+
 function loadQuestion() {
   const box = document.getElementById('quiz-box');
   box.innerHTML = '';
-  if (typeof QUESTIONS === 'undefined') {
-    box.innerText = 'data.js faylida xato bor! Claude dan tuzatilgan data.js ni GitHub ga yuklang.';
+  if (state.hp <= 0) {
+    box.innerText = '❤️ Joningiz tugadi (0 HP)! Lab bo‘limidan 300 ATP ga jon to‘ldiring.';
     return;
   }
+  if (typeof QUESTIONS === 'undefined') { box.innerText = 'Savollar yuklanmoqda...'; return; }
   const list = QUESTIONS.filter(function(q) { return String(q.cls) === String(currentFilter); });
-  if (!list.length) {
-    box.innerText = currentFilter + '-sinf testlari tez orada yuklanadi!';
-    return;
-  }
+  if (!list.length) { box.innerText = currentFilter + '-sinf testlari tez orada yuklanadi!'; return; }
+
   const q = list[currentQIndex % list.length];
   const meta = document.createElement('div');
   meta.className = 'q-meta';
-  meta.innerText = (q.topic || currentFilter + '-sinf') + ' • Savol ' + ((currentQIndex % list.length) + 1) + '/' + list.length + ' • +250 ATP';
+  meta.innerText = (q.topic || currentFilter + '-sinf') + ' • Savol ' + ((currentQIndex % list.length) + 1) + '/' + list.length + ' • +100 ATP';
   const qText = document.createElement('div');
   qText.className = 'q-text';
   qText.innerText = q.q;
   box.appendChild(meta);
   box.appendChild(qText);
+
   q.options.forEach(function(opt, idx) {
     const btn = document.createElement('button');
     btn.className = 'opt-btn';
@@ -215,17 +284,16 @@ function loadQuestion() {
     box.appendChild(btn);
   });
 }
+
 function loadBlitz() {
   const box = document.getElementById('blitz-box');
   box.innerHTML = '';
-  if (typeof BLITZ_QUESTIONS === 'undefined' || !BLITZ_QUESTIONS.length) {
-    box.innerText = 'Blits savollar yuklanmoqda...';
-    return;
-  }
+  if (state.hp <= 0) { box.innerText = '❤️ Joningiz tugadi! Jonni to‘ldiring.'; return; }
+  if (typeof BLITZ_QUESTIONS === 'undefined' || !BLITZ_QUESTIONS.length) return;
   const q = BLITZ_QUESTIONS[blitzIndex % BLITZ_QUESTIONS.length];
   const meta = document.createElement('div');
   meta.className = 'q-meta';
-  meta.innerText = 'Blits Savol #' + ((blitzIndex % BLITZ_QUESTIONS.length) + 1) + ' • +300 ATP';
+  meta.innerText = 'Blits Savol #' + ((blitzIndex % BLITZ_QUESTIONS.length) + 1) + ' • +150 ATP';
   const qText = document.createElement('div');
   qText.className = 'q-text';
   qText.innerText = q.q;
@@ -239,39 +307,43 @@ function loadBlitz() {
     box.appendChild(btn);
   });
 }
+
 function checkAnswer(btn, chosen, correct, mode) {
   const parent = btn.parentElement;
   const allBtns = parent.querySelectorAll('.opt-btn');
   allBtns.forEach(function(b) { b.disabled = true; });
+
   if (chosen === correct) {
     btn.classList.add('correct');
-    addReward(mode === 'blitz' ? 300 : 250, 30);
+    state.correctCount++;
+    addReward(mode === 'blitz' ? 150 : 100, 25);
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
   } else {
     btn.classList.add('wrong');
+    state.wrongCount++;
+    changeHP(-15);
     if (allBtns[correct]) allBtns[correct].classList.add('correct');
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
   }
+
   setTimeout(function() {
-    if (mode === 'blitz') {
-      blitzIndex++;
-      loadBlitz();
-    } else {
-      currentQIndex++;
-      loadQuestion();
-    }
+    if (mode === 'blitz') { blitzIndex++; loadBlitz(); }
+    else { currentQIndex++; loadQuestion(); }
+    saveLocal();
   }, 1100);
 }
+
 function switchStudy(type, btn) {
   document.querySelectorAll('.sub-btn').forEach(function(b) { b.classList.remove('active'); });
   btn.classList.add('active');
   renderStudy(type);
 }
+
 function renderStudy(type) {
   const box = document.getElementById('study-container');
   box.innerHTML = '';
   if (type === 'problems' && typeof PROBLEMS !== 'undefined') {
-    PROBLEMS.forEach(function(p) {
+    PROBLEMS.forEach(function(p, idx) {
       const card = document.createElement('div');
       card.className = 'study-card';
       const title = document.createElement('b');
@@ -280,23 +352,56 @@ function renderStudy(type) {
       text.style.fontSize = '14px';
       text.style.margin = '8px 0';
       text.innerText = p.text;
+
       const sol = document.createElement('div');
       sol.className = 'solution-box';
       sol.innerText = p.answer;
-      const btn = document.createElement('button');
-      btn.className = 'buy-btn';
-      btn.style.fontSize = '12px';
-      btn.style.padding = '6px 12px';
-      btn.innerText = 'Yechimini korish (+100 ATP)';
-      btn.onclick = function() {
-        if (sol.style.display !== 'block') {
+
+      const btnWrap = document.createElement('div');
+      btnWrap.style.display = 'flex';
+      btnWrap.style.gap = '8px';
+      btnWrap.style.flexWrap = 'wrap';
+
+      const solveBtn = document.createElement('button');
+      solveBtn.className = 'buy-btn';
+      solveBtn.style.fontSize = '12px';
+      solveBtn.innerText = state.solvedProblems.includes(idx) ? '✅ Yechilgan' : '✍️ Javob yozish (+500 ⚡)';
+      solveBtn.onclick = function() {
+        if (state.solvedProblems.includes(idx)) { sol.style.display = 'block'; return; }
+        const ans = prompt('Masalaning javobini (sonini) yozing:');
+        if (!ans) return;
+        const cleanAns = ans.trim().toLowerCase();
+        if (p.answer.toLowerCase().includes(cleanAns) && cleanAns.length >= 1) {
+          state.solvedProblems.push(idx);
           sol.style.display = 'block';
-          addReward(100, 15);
+          solveBtn.innerText = '✅ Yechilgan';
+          addReward(500, 80);
+          alert('Barakalla! To‘g‘ri javob uchun +500 ⚡ ATP va +80 XP berildi!');
+        } else {
+          alert('❌ Javob noto‘g‘ri, yana bir bor hisoblab ko‘ring!');
         }
       };
+
+      const buySolBtn = document.createElement('button');
+      buySolBtn.className = 'buy-btn';
+      buySolBtn.style.background = '#334155';
+      buySolBtn.style.color = '#fff';
+      buySolBtn.style.fontSize = '12px';
+      buySolBtn.innerText = '👁 Yechimini ko‘rish (-300 ⚡)';
+      buySolBtn.onclick = function() {
+        if (sol.style.display === 'block') return;
+        if (state.coins < 300) { alert('Yechimni ko‘rish uchun kamida 300 ⚡ ATP kerak!'); return; }
+        state.coins -= 300;
+        sol.style.display = 'block';
+        updateUI();
+        syncDB();
+      };
+
+      btnWrap.appendChild(solveBtn);
+      btnWrap.appendChild(buySolBtn);
       card.appendChild(title);
       card.appendChild(text);
-      card.appendChild(btn);
+      card.appendChild(btnWrap);
       card.appendChild(sol);
       box.appendChild(card);
     });
@@ -318,10 +423,80 @@ function renderStudy(type) {
   }
 }
 
+function switchRankSub(sub, btn) {
+  document.querySelectorAll('#tab-rank .sub-btn').forEach(function(b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  document.getElementById('rank-sub-board').style.display = sub === 'board' ? 'block' : 'none';
+  document.getElementById('rank-sub-profile').style.display = sub === 'profile' ? 'block' : 'none';
+  if (sub === 'profile') renderProfile();
+}
+
+function renderProfile() {
+  const card = document.getElementById('profile-card');
+  if (!card) return;
+  const total = state.correctCount + state.wrongCount;
+  const acc = total > 0 ? Math.round((state.correctCount / total) * 100) : 0;
+  card.innerHTML = '';
+
+  const h = document.createElement('h3');
+  h.innerText = '👤 Talaba Profili';
+  const p0 = document.createElement('p');
+  p0.style.color = '#00d2ff';
+  p0.style.fontWeight = '700';
+  p0.innerText = '🏅 Unvon: ' + getRankTitle(state.level);
+  const p1 = document.createElement('p');
+  p1.style.margin = '8px 0';
+  p1.innerText = 'Ism: ' + state.customName + ' | Yoshi: ' + (state.age ? state.age + ' yosh' : 'Kiritilmagan');
+  const p2 = document.createElement('p');
+  p2.style.color = '#00f59b';
+  p2.innerText = '✅ To‘g‘ri topilgan testlar: ' + state.correctCount + ' ta';
+  const p3 = document.createElement('p');
+  p3.style.color = '#ff4d6d';
+  p3.innerText = '❌ Xato topilgan testlar: ' + state.wrongCount + ' ta';
+  const p4 = document.createElement('p');
+  p4.style.margin = '6px 0 12px';
+  p4.innerText = '🎯 Aniqlik: ' + acc + '% | ❤️ HP: ' + state.hp + '/100';
+
+  const editBtn = document.createElement('button');
+  editBtn.className = 'buy-btn';
+  editBtn.innerText = '✏️ Ism va Yoshni kiritish';
+  editBtn.onclick = function() {
+    const newName = prompt('Ismingizni kiriting:', state.customName);
+    const newAge = prompt('Yoshingizni kiriting:', state.age);
+    if (newName) state.customName = newName;
+    if (newAge) state.age = newAge;
+    updateUI();
+    syncDB();
+    renderProfile();
+  };
+
+  const shareBtn = document.createElement('button');
+  shareBtn.className = 'buy-btn';
+  shareBtn.style.marginTop = '8px';
+  shareBtn.style.marginLeft = '8px';
+  shareBtn.style.background = '#229ED9';
+  shareBtn.style.color = '#fff';
+  shareBtn.innerText = '🎁 Do‘stni taklif qilish (+500 ⚡)';
+  shareBtn.onclick = function() {
+    const shareUrl = 'https://t.me' + encodeURIComponent('Men @yashnarov_bio biologiya o‘yinida ' + state.coins + ' ATP yig‘dim! Sen ham sinab ko‘r!');
+    window.open(shareUrl, '_blank');
+    addReward(500, 30);
+  };
+
+  card.appendChild(h);
+  card.appendChild(p0);
+  card.appendChild(p1);
+  card.appendChild(p2);
+  card.appendChild(p3);
+  card.appendChild(p4);
+  card.appendChild(editBtn);
+  card.appendChild(shareBtn);
+}
+
 async function loadLeaderboard() {
   const listEl = document.getElementById('leaderboard-list');
   listEl.innerText = 'Yuklanmoqda...';
-  if (!db) { listEl.innerText = 'Baza bilan ulanmoqda...'; return; }
+  if (!db) return;
   const res = await db.from('users').select('*').order('coins', { ascending: false }).limit(50);
   if (!res.data) return;
   listEl.innerHTML = '';
@@ -354,7 +529,7 @@ async function loadLeaderboard() {
 async function loadAdminPanel() {
   const listEl = document.getElementById('admin-users-list');
   listEl.innerText = 'Oquvchilar yuklanmoqda...';
-  if (!db) { listEl.innerText = 'Baza ulanmagan!'; return; }
+  if (!db) return;
   const res = await db.from('users').select('*').order('coins', { ascending: false });
   if (!res.data) return;
   document.getElementById('total-users-count').innerText = res.data.length;
@@ -375,9 +550,9 @@ async function loadAdminPanel() {
     giftBtn.className = 'buy-btn';
     giftBtn.style.padding = '5px 10px';
     giftBtn.style.fontSize = '11px';
-    giftBtn.innerText = '+1000 ATP';
+    giftBtn.innerText = '+500 ATP';
     giftBtn.onclick = async function() {
-      await db.from('users').update({ coins: Number(u.coins) + 1000 }).eq('telegram_id', u.telegram_id);
+      await db.from('users').update({ coins: Number(u.coins) + 500 }).eq('telegram_id', u.telegram_id);
       loadAdminPanel();
     };
     row.appendChild(info);

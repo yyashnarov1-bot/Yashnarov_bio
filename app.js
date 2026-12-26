@@ -67,7 +67,6 @@ function initApp() {
   connectDB();
 }
 
-// KUNLIK BONUS KAMAYTIRILDI (+200 ATP)
 function checkDailyBonus() {
   const today = new Date().toDateString();
   if (state.lastDaily !== today) {
@@ -79,30 +78,36 @@ function checkDailyBonus() {
   }
 }
 
-async function connectDB() {
-  try {
-    if (!window.supabase) return;
-    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    const res = await db.from('users').select('*').eq('telegram_id', tgUser.id).single();
-    if (res.data) {
-      state.coins = Math.max(state.coins, Number(res.data.coins) || 0);
-      state.xp = Math.max(state.xp, Number(res.data.xp) || 0);
-      state.level = Math.max(state.level, Number(res.data.level) || 1);
-      state.subBonus = state.subBonus || Boolean(res.data.sub_bonus);
-      saveLocal();
-      updateUI();
-    } else {
-      await db.from('users').insert([{
-        telegram_id: tgUser.id,
-        full_name: state.customName,
-        username: tgUser.username || '',
-        coins: state.coins,
-        xp: state.xp,
-        level: state.level,
-        sub_bonus: state.subBonus
-      }]);
-    }
-  } catch (e) {}
+function connectDB() {
+  const s = document.createElement('script');
+  s.src = 'https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  s.async = true;
+  s.onload = async function() {
+    try {
+      if (!window.supabase) return;
+      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      const res = await db.from('users').select('*').eq('telegram_id', tgUser.id).single();
+      if (res.data) {
+        state.coins = Math.max(state.coins, Number(res.data.coins) || 0);
+        state.xp = Math.max(state.xp, Number(res.data.xp) || 0);
+        state.level = Math.max(state.level, Number(res.data.level) || 1);
+        state.subBonus = state.subBonus || Boolean(res.data.sub_bonus);
+        saveLocal();
+        updateUI();
+      } else {
+        await db.from('users').insert([{
+          telegram_id: tgUser.id,
+          full_name: state.customName,
+          username: tgUser.username || '',
+          coins: state.coins,
+          xp: state.xp,
+          level: state.level,
+          sub_bonus: state.subBonus
+        }]);
+      }
+    } catch (e) {}
+  };
+  document.body.appendChild(s);
 }
 
 function saveLocal() {
@@ -478,7 +483,7 @@ function renderProfile() {
   shareBtn.style.color = '#fff';
   shareBtn.innerText = '🎁 Do‘stni taklif qilish (+500 ⚡)';
   shareBtn.onclick = function() {
-    const shareUrl = 'https://t.me' + encodeURIComponent('Men @yashnarov_bio biologiya o‘yinida ' + state.coins + ' ATP yig‘dim! Sen ham sinab ko‘r!');
+    const shareUrl = 'https://' + 't.me/share/url?url=https://' + 't.me/yashnarov_bio_bot&text=' + encodeURIComponent('Men @yashnarov_bio biologiya o‘yinida ' + state.coins + ' ATP yig‘dim! Sen ham sinab ko‘r!');
     window.open(shareUrl, '_blank');
     addReward(500, 30);
   };

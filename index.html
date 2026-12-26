@@ -6,7 +6,7 @@
   <title>@yashnarov_bio — Biologiya Laboratoriyasi</title>
   <script src="https://telegram.org"></script>
   <script src="https://jsdelivr.net"></script>
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <header class="top-bar">
@@ -18,14 +18,17 @@
       </div>
     </div>
     <div class="stats-pill">
+      <div class="stat-item" style="border-color:#ff4d6d;">❤️ <span id="hp-display">100</span></div>
       <div class="stat-item">⚡ <span id="coins-display">0</span></div>
       <div class="stat-item">🏆 LVL <span id="level-display">1</span></div>
     </div>
   </header>
+
   <div class="xp-container">
     <div class="xp-bar" id="xp-bar"></div>
     <span class="xp-text" id="xp-text">0 / 100 XP</span>
   </div>
+
   <main id="app-content">
     <section id="tab-lab" class="tab-section active">
       <div class="hero-card">
@@ -33,20 +36,26 @@
         <h3>Bio-Reaktor</h3>
         <p>Hujayrani bosing yoki test yechib ATP energiya yig‘ing!</p>
         <div class="tap-power">+<span id="tap-power-val">1</span> ATP / bosish</div>
+        <div style="margin-top:10px;">
+          <button class="buy-btn" style="background:#ff4d6d; color:#fff; font-size:12px;" onclick="healHP()">❤️ Jonni to‘ldirish (300 ⚡)</button>
+        </div>
       </div>
+
       <div class="promo-card">
         <div class="promo-header">
           <span>🔥 Rasmiy sahifalar: <b>@yashnarov_bio</b></span>
-          <span class="bonus-badge" id="bonus-status">+5,000 ⚡</span>
+          <span class="bonus-badge" id="bonus-status">+1,000 ⚡</span>
         </div>
         <div class="promo-buttons">
           <a href="https://t.me" target="_blank" class="social-btn tg" onclick="claimSocialBonus()">✈️ Telegram kanal</a>
           <a href="https://instagram.com" target="_blank" class="social-btn ig" onclick="claimSocialBonus()">📸 Instagram</a>
         </div>
       </div>
+
       <h4 class="section-title">🔬 Laboratoriya jihozlari</h4>
       <div class="upgrade-list" id="upgrades-container"></div>
     </section>
+
     <section id="tab-tests" class="tab-section">
       <div class="class-selector">
         <button class="cls-btn active" onclick="selectClass('6', this)">6-sinf</button>
@@ -58,13 +67,15 @@
       </div>
       <div id="quiz-box" class="quiz-card"></div>
     </section>
+
     <section id="tab-blitz" class="tab-section">
       <div class="rank-header">
         <h3>❓ Tezkor Savol-Javob</h3>
-        <p>Har bir to‘g‘ri javob uchun <b>+300 ⚡ ATP</b>!</p>
+        <p>To‘g‘ri javob: <b>+150 ⚡</b> • Xato javob: <b>-15 ❤️ HP</b></p>
       </div>
       <div id="blitz-box" class="quiz-card"></div>
     </section>
+
     <section id="tab-study" class="tab-section">
       <div class="sub-tabs">
         <button class="sub-btn active" onclick="switchStudy('problems', this)">🧬 Masalalar</button>
@@ -72,13 +83,25 @@
       </div>
       <div id="study-container"></div>
     </section>
+
     <section id="tab-rank" class="tab-section">
-      <div class="rank-header">
-        <h3>🏆 Jonli Reyting (Real O‘quvchilar)</h3>
-        <p>Sizning o‘rningiz: <b id="my-rank">#-</b></p>
+      <div class="sub-tabs">
+        <button class="sub-btn active" onclick="switchRankSub('board', this)">🏆 Reyting</button>
+        <button class="sub-btn" onclick="switchRankSub('profile', this)">👤 Profilim</button>
       </div>
-      <div class="leaderboard-list" id="leaderboard-list"></div>
+
+      <div id="rank-sub-board">
+        <div class="rank-header">
+          <p>Sizning o‘rningiz: <b id="my-rank">#-</b></p>
+        </div>
+        <div class="leaderboard-list" id="leaderboard-list"></div>
+      </div>
+
+      <div id="rank-sub-profile" style="display:none;">
+        <div class="quiz-card" id="profile-card"></div>
+      </div>
     </section>
+
     <section id="tab-admin" class="tab-section">
       <div class="rank-header">
         <h3>👑 Admin Nazorat Paneli</h3>
@@ -87,14 +110,16 @@
       <div id="admin-users-list"></div>
     </section>
   </main>
+
   <nav class="bottom-nav">
     <button class="nav-item active" onclick="switchTab('lab', this)"><span>🧪</span><small>Lab</small></button>
     <button class="nav-item" onclick="switchTab('tests', this)"><span>📝</span><small>Testlar</small></button>
     <button class="nav-item" onclick="switchTab('blitz', this)"><span>❓</span><small>Savol-Javob</small></button>
     <button class="nav-item" onclick="switchTab('study', this)"><span>📖</span><small>Nazariya</small></button>
-    <button class="nav-item" onclick="switchTab('rank', this)"><span>🏆</span><small>Reyting</small></button>
+    <button class="nav-item" onclick="switchTab('rank', this)"><span>👤</span><small>Reyting/Profil</small></button>
   </nav>
-  <script src="data.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+
+  <script src="data.js?v=8"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

@@ -1,5 +1,4 @@
-const SUPABASE_URL = 'https://' + 'kudsavnpxzsvijamkhts' + '.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_NsiOsjnot1nQsmpLk0FaFw_olfWansA';
+const FIREBASE_URL = 'https://' + 'yashnarov-577a1-default-rtdb' + '.firebaseio.com';
 const ADMIN_PASS = 'Ayyub2027';
 
 const tg = window.Telegram ? window.Telegram.WebApp : null;
@@ -32,17 +31,14 @@ let classProgress = JSON.parse(localStorage.getItem('bio_cls_prog') || '{"6":0,"
 let blitzIndex = Number(localStorage.getItem('bio_b_idx')) || 0;
 let logoClicks = 0;
 
-async function sbFetch(path, method, body) {
-  const headers = {
-    'apikey': SUPABASE_KEY,
-    'Authorization': 'Bearer ' + SUPABASE_KEY,
-    'Content-Type': 'application/json'
-  };
-  if (method === 'POST') headers['Prefer'] = 'resolution=merge-duplicates,return=representation';
-  if (method === 'PATCH') headers['Prefer'] = 'return=representation';
-  const opts = { method: method || 'GET', headers: headers };
-  if (body) opts.body = JSON.stringify(body);
-  const res = await fetch(SUPABASE_URL + '/rest/v1/' + path, opts);
+// GOOGLE FIREBASE TEZKOR SO'ROVI (VPN'SIZ 0.1 SONIYADA ISHLAYDI)
+async function fbFetch(path, method, body) {
+  const opts = { method: method || 'GET' };
+  if (body) {
+    opts.headers = { 'Content-Type': 'application/json' };
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(FIREBASE_URL + '/' + path + '.json', opts);
   if (!res.ok) return null;
   return await res.json();
 }
@@ -94,9 +90,8 @@ function checkDailyBonus() {
 
 async function connectDB() {
   try {
-    const rows = await sbFetch('users?telegram_id=eq.' + tgUser.id + '&select=*', 'GET');
-    if (rows && rows.length > 0) {
-      const u = rows[0];
+    const u = await fbFetch('users/' + tgUser.id, 'GET');
+    if (u) {
       state.coins = Math.max(state.coins, Number(u.coins) || 0);
       state.xp = Math.max(state.xp, Number(u.xp) || 0);
       state.level = Math.max(state.level, Number(u.level) || 1);
@@ -104,7 +99,7 @@ async function connectDB() {
       saveLocal();
       updateUI();
     } else {
-      await sbFetch('users', 'POST', {
+      await fbFetch('users/' + tgUser.id, 'PUT', {
         telegram_id: tgUser.id,
         full_name: state.customName,
         username: tgUser.username || '',
@@ -141,7 +136,7 @@ function syncDB() {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(async function() {
     try {
-      await sbFetch('users?on_conflict=telegram_id', 'POST', {
+      await fbFetch('users/' + tgUser.id, 'PATCH', {
         telegram_id: tgUser.id,
         full_name: state.customName,
         username: tgUser.username || '',
@@ -285,18 +280,17 @@ function loadQuestion() {
   const qText = document.createElement('div');
   qText.className = 'q-text';
   qText.innerText = q.q;
-box.appendChild(meta);
-box.appendChild(qText);
+  box.appendChild(meta);
+  box.appendChild(qText);
 
-q.options.forEach(function(opt, optIdx) {
-  const btn = document.createElement('button');
-  btn.className = 'opt-btn';
-  btn.innerText = opt;
-  btn.onclick = function() { checkAnswer(btn, optIdx, q.correct, 'test'); };
-  box.appendChild(btn);
-});
+  q.options.forEach(function(opt, optIdx) {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerText = opt;
+    btn.onclick = function() { checkAnswer(btn, optIdx, q.correct, 'test'); };
+    box.appendChild(btn);
+  });
 }
-
 function loadBlitz() {
   const box = document.getElementById('blitz-box');
   box.innerHTML = '';
@@ -513,8 +507,9 @@ function renderProfile() {
 async function loadLeaderboard() {
   const listEl = document.getElementById('leaderboard-list');
   listEl.innerText = 'Yuklanmoqda...';
-  const rows = await sbFetch('users?select=*&order=coins.desc&limit=50', 'GET');
-  if (!rows) { listEl.innerText = 'Internet ulanishini tekshiring.'; return; }
+  const data = await fbFetch('users', 'GET');
+  if (!data) { listEl.innerText = 'Hozircha o‘quvchilar yo‘q.'; return; }
+  const rows = Object.values(data).sort(function(a, b) { return (Number(b.coins) || 0) - (Number(a.coins) || 0); }).slice(0, 50);
   listEl.innerHTML = '';
   let myRankText = '50+';
   rows.forEach(function(u, idx) {
@@ -545,8 +540,9 @@ async function loadLeaderboard() {
 async function loadAdminPanel() {
   const listEl = document.getElementById('admin-users-list');
   listEl.innerText = 'Oquvchilar yuklanmoqda...';
-  const rows = await sbFetch('users?select=*&order=coins.desc', 'GET');
-  if (!rows) { listEl.innerText = 'Xatolik yuz berdi.'; return; }
+  const data = await fbFetch('users', 'GET');
+  if (!data) { listEl.innerText = 'Hozircha o‘quvchilar yo‘q.'; return; }
+  const rows = Object.values(data).sort(function(a, b) { return (Number(b.coins) || 0) - (Number(a.coins) || 0); });
   document.getElementById('total-users-count').innerText = rows.length;
   listEl.innerHTML = '';
   rows.forEach(function(u, i) {
@@ -567,7 +563,7 @@ async function loadAdminPanel() {
     giftBtn.style.fontSize = '11px';
     giftBtn.innerText = '+500 ATP';
     giftBtn.onclick = async function() {
-      await sbFetch('users?telegram_id=eq.' + u.telegram_id, 'PATCH', { coins: Number(u.coins) + 500 });
+      await fbFetch('users/' + u.telegram_id, 'PATCH', { coins: Number(u.coins) + 500 });
       loadAdminPanel();
     };
     row.appendChild(info);
@@ -585,3 +581,4 @@ function switchTab(tabName, btn) {
 }
 
 initApp();
+

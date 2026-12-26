@@ -4,9 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>@yashnarov_bio — Biologiya Laboratoriyasi</title>
-  <script src="https://telegram.org"></script>
-  <script src="https://jsdelivr.net"></script>
-  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=9" />
+  <script src="https://telegram.org" async></script>
 </head>
 <body>
   <header class="top-bar">
@@ -89,14 +88,12 @@
         <button class="sub-btn active" onclick="switchRankSub('board', this)">🏆 Reyting</button>
         <button class="sub-btn" onclick="switchRankSub('profile', this)">👤 Profilim</button>
       </div>
-
       <div id="rank-sub-board">
         <div class="rank-header">
           <p>Sizning o‘rningiz: <b id="my-rank">#-</b></p>
         </div>
         <div class="leaderboard-list" id="leaderboard-list"></div>
       </div>
-
       <div id="rank-sub-profile" style="display:none;">
         <div class="quiz-card" id="profile-card"></div>
       </div>
@@ -119,7 +116,7 @@
     <button class="nav-item" onclick="switchTab('rank', this)"><span>👤</span><small>Reyting/Profil</small></button>
   </nav>
 
-  <script src="data.js?v=8"></script>
-  <script src="app.js?v=8"></script>
+  <script src="data.js?v=9" defer></script>
+  <script src="app.js?v=9" defer></script>
 </body>
 </html>

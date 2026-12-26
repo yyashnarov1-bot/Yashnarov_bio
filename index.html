@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>@yashnarov_bio — Biologiya Laboratoriyasi</title>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=30" />
   <script src="https://telegram.org" async></script>
 </head>
 <body>
@@ -29,6 +29,7 @@
   </div>
 
   <main id="app-content">
+    <!-- 1. LABORATORIYA VA KURSLAR -->
     <section id="tab-lab" class="tab-section active">
       <div class="hero-card">
         <div class="lab-icon" id="main-bio-btn" onclick="tapBio()">🦠</div>
@@ -40,9 +41,31 @@
         </div>
       </div>
 
+      <!-- ONLAYN KURSLAR VA SKIDKA NARXLARI -->
+      <div class="promo-card" style="border-color: #00f59b; background: linear-gradient(135deg, rgba(0, 245, 155, 0.14), rgba(0, 210, 255, 0.1));">
+        <div class="promo-header">
+          <span>🎓 <b>@yashnarov_bio</b> Onlayn Kurslari</span>
+          <span class="bonus-badge" style="background:#ff4d6d; color:#fff;">🔥 SKIDKA</span>
+        </div>
+        <div style="font-size: 13px; line-height: 1.65; margin-bottom: 12px; color: #f1f5f9;">
+          ✅ <b>Guruh darslari (Onlayn):</b> Haftada 3 kun — <b style="color:#00f59b;">300 000 so‘m</b><br>
+          👑 <b>Individual darslar (Onlayn):</b> Haftada 5 kun — <b style="color:#00f59b;">700 000 so‘m</b><br>
+          <span style="font-size:12px; color:#cbd5e1;">📚 0 dan Milliy sertifikat va DTM darajasigacha tayyorlov, genetika masalalari tahlili va doimiy nazorat!</span>
+        </div>
+        <div class="promo-buttons">
+          <a href="https://t.me" target="_blank" class="social-btn tg">
+            ✍️ Yozilish (@yashnarov)
+          </a>
+          <a href="https://instagram.com" target="_blank" class="social-btn ig">
+            📸 Instagram (@yashnarov_bio)
+          </a>
+        </div>
+      </div>
+
+      <!-- RASMIY KANAL VA BONUS -->
       <div class="promo-card">
         <div class="promo-header">
-          <span>🔥 Rasmiy sahifalar: <b>@yashnarov_bio</b></span>
+          <span>📢 Rasmiy kanal: <b>@yashnarov_bio</b></span>
           <span class="bonus-badge" id="bonus-status">+1,000 ⚡</span>
         </div>
         <div class="promo-buttons">
@@ -55,6 +78,7 @@
       <div class="upgrade-list" id="upgrades-container"></div>
     </section>
 
+    <!-- 2. TESTLAR -->
     <section id="tab-tests" class="tab-section">
       <div class="class-selector">
         <button class="cls-btn active" onclick="selectClass('6', this)">6-sinf</button>
@@ -67,6 +91,7 @@
       <div id="quiz-box" class="quiz-card"></div>
     </section>
 
+    <!-- 3. SAVOL-JAVOB -->
     <section id="tab-blitz" class="tab-section">
       <div class="rank-header">
         <h3>❓ Tezkor Savol-Javob</h3>
@@ -75,6 +100,7 @@
       <div id="blitz-box" class="quiz-card"></div>
     </section>
 
+    <!-- 4. MASALALAR VA NAZARIYA -->
     <section id="tab-study" class="tab-section">
       <div class="sub-tabs">
         <button class="sub-btn active" onclick="switchStudy('problems', this)">🧬 Masalalar</button>
@@ -83,6 +109,7 @@
       <div id="study-container"></div>
     </section>
 
+    <!-- 5. REYTING VA PROFIL -->
     <section id="tab-rank" class="tab-section">
       <div class="sub-tabs">
         <button class="sub-btn active" onclick="switchRankSub('board', this)">🏆 Reyting</button>
@@ -99,6 +126,7 @@
       </div>
     </section>
 
+    <!-- 6. YASHIRIN ADMIN PANEL -->
     <section id="tab-admin" class="tab-section">
       <div class="rank-header">
         <h3>👑 Admin Nazorat Paneli</h3>
@@ -116,8 +144,7 @@
     <button class="nav-item" onclick="switchTab('rank', this)"><span>👤</span><small>Reyting/Profil</small></button>
   </nav>
 
-  <script src="data.js?v=20" defer></script>
-<script src="app.js?v=20" defer></script>
-
+  <script src="data.js?v=30" defer></script>
+  <script src="app.js?v=30" defer></script>
 </body>
 </html>

@@ -13,6 +13,9 @@ if (!fallbackId) {
 const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id)
   ? tg.initDataUnsafe.user
   : { id: fallbackId, first_name: 'Oquvchi_' + fallbackId.slice(-4), username: '' };
+
+let state = {
+  coins: Number(localStorage.getItem('bio_coins')) || 0,
   xp: Number(localStorage.getItem('bio_xp')) || 0,
   level: Number(localStorage.getItem('bio_level')) || 1,
   hp: localStorage.getItem('bio_hp') !== null ? Number(localStorage.getItem('bio_hp')) : 100,
@@ -32,7 +35,6 @@ let classProgress = JSON.parse(localStorage.getItem('bio_cls_prog') || '{"6":0,"
 let blitzIndex = Number(localStorage.getItem('bio_b_idx')) || 0;
 let logoClicks = 0;
 
-// GOOGLE FIREBASE TEZKOR SO'ROVI (VPN'SIZ 0.1 SONIYADA ISHLAYDI)
 async function fbFetch(path, method, body) {
   const opts = { method: method || 'GET' };
   if (body) {
@@ -85,7 +87,7 @@ function checkDailyBonus() {
     state.coins += 200;
     state.hp = 100;
     saveLocal();
-    setTimeout(function() { alert('🔥 Kunlik tashrif bonusi: +200 ⚡ ATP va 100 ❤️ HP berildi!'); }, 600);
+    setTimeout(function() { alert('Kunlik tashrif bonusi: +200 ATP va 100 HP berildi!'); }, 600);
   }
 }
 
@@ -159,7 +161,7 @@ function changeHP(amount) {
 
 function healHP() {
   if (state.hp >= 100) { alert('Joningiz allaqachon 100 HP!'); return; }
-  if (state.coins < 300) { alert('Kamida 300 ⚡ ATP kerak!'); return; }
+  if (state.coins < 300) { alert('Kamida 300 ATP kerak!'); return; }
   state.coins -= 300;
   state.hp = 100;
   updateUI();
@@ -266,7 +268,7 @@ function loadQuestion() {
   const box = document.getElementById('quiz-box');
   box.innerHTML = '';
   if (state.hp <= 0) {
-    box.innerText = '❤️ Joningiz tugadi (0 HP)! Lab bo‘limidan 300 ATP ga jon to‘ldiring.';
+    box.innerText = 'Joningiz tugadi (0 HP)! Lab bolimidan 300 ATP ga jon toldiring.';
     return;
   }
   if (typeof QUESTIONS === 'undefined') { box.innerText = 'Savollar yuklanmoqda...'; return; }
@@ -292,10 +294,11 @@ function loadQuestion() {
     box.appendChild(btn);
   });
 }
+
 function loadBlitz() {
   const box = document.getElementById('blitz-box');
   box.innerHTML = '';
-  if (state.hp <= 0) { box.innerText = '❤️ Joningiz tugadi! Jonni to‘ldiring.'; return; }
+  if (state.hp <= 0) { box.innerText = 'Joningiz tugadi! Jonni toldiring.'; return; }
   if (typeof BLITZ_QUESTIONS === 'undefined' || !BLITZ_QUESTIONS.length) return;
   const q = BLITZ_QUESTIONS[blitzIndex % BLITZ_QUESTIONS.length];
   const meta = document.createElement('div');
@@ -377,7 +380,7 @@ function renderStudy(type) {
       const solveBtn = document.createElement('button');
       solveBtn.className = 'buy-btn';
       solveBtn.style.fontSize = '12px';
-      solveBtn.innerText = state.solvedProblems.includes(idx) ? '✅ Yechilgan' : '✍️ Javob yozish (+500 ⚡)';
+      solveBtn.innerText = state.solvedProblems.includes(idx) ? 'Yechilgan' : 'Javob yozish (+500 ATP)';
       solveBtn.onclick = function() {
         if (state.solvedProblems.includes(idx)) { sol.style.display = 'block'; return; }
         const ans = prompt('Masalaning javobini (sonini) yozing:');
@@ -386,11 +389,11 @@ function renderStudy(type) {
         if (p.answer.toLowerCase().includes(cleanAns) && cleanAns.length >= 1) {
           state.solvedProblems.push(idx);
           sol.style.display = 'block';
-          solveBtn.innerText = '✅ Yechilgan';
+          solveBtn.innerText = 'Yechilgan';
           addReward(500, 80);
-          alert('Barakalla! To‘g‘ri javob uchun +500 ⚡ ATP va +80 XP berildi!');
+          alert('Barakalla! Togri javob uchun +500 ATP va +80 XP berildi!');
         } else {
-          alert('❌ Javob noto‘g‘ri, yana bir bor hisoblab ko‘ring!');
+          alert('Javob notogri, yana bir bor hisoblab koring!');
         }
       };
 
@@ -399,10 +402,10 @@ function renderStudy(type) {
       buySolBtn.style.background = '#334155';
       buySolBtn.style.color = '#fff';
       buySolBtn.style.fontSize = '12px';
-      buySolBtn.innerText = '👁 Yechimini ko‘rish (-300 ⚡)';
+      buySolBtn.innerText = 'Yechimini korish (-300 ATP)';
       buySolBtn.onclick = function() {
         if (sol.style.display === 'block') return;
-        if (state.coins < 300) { alert('Yechimni ko‘rish uchun kamida 300 ⚡ ATP kerak!'); return; }
+        if (state.coins < 300) { alert('Yechimni korish uchun kamida 300 ATP kerak!'); return; }
         state.coins -= 300;
         sol.style.display = 'block';
         updateUI();
@@ -451,27 +454,27 @@ function renderProfile() {
   card.innerHTML = '';
 
   const h = document.createElement('h3');
-  h.innerText = '👤 Talaba Profili';
+  h.innerText = 'Talaba Profili';
   const p0 = document.createElement('p');
   p0.style.color = '#00d2ff';
   p0.style.fontWeight = '700';
-  p0.innerText = '🏅 Unvon: ' + getRankTitle(state.level);
+  p0.innerText = 'Unvon: ' + getRankTitle(state.level);
   const p1 = document.createElement('p');
   p1.style.margin = '8px 0';
   p1.innerText = 'Ism: ' + state.customName + ' | Yoshi: ' + (state.age ? state.age + ' yosh' : 'Kiritilmagan');
   const p2 = document.createElement('p');
   p2.style.color = '#00f59b';
-  p2.innerText = '✅ To‘g‘ri topilgan testlar: ' + state.correctCount + ' ta';
+  p2.innerText = 'Togri topilgan testlar: ' + state.correctCount + ' ta';
   const p3 = document.createElement('p');
   p3.style.color = '#ff4d6d';
-  p3.innerText = '❌ Xato topilgan testlar: ' + state.wrongCount + ' ta';
+  p3.innerText = 'Xato topilgan testlar: ' + state.wrongCount + ' ta';
   const p4 = document.createElement('p');
   p4.style.margin = '6px 0 12px';
-  p4.innerText = '🎯 Aniqlik: ' + acc + '% | ❤️ HP: ' + state.hp + '/100';
+  p4.innerText = 'Aniqlik: ' + acc + '% | HP: ' + state.hp + '/100';
 
   const editBtn = document.createElement('button');
   editBtn.className = 'buy-btn';
-  editBtn.innerText = '✏️ Ism va Yoshni kiritish';
+  editBtn.innerText = 'Ism va Yoshni kiritish';
   editBtn.onclick = function() {
     const newName = prompt('Ismingizni kiriting:', state.customName);
     const newAge = prompt('Yoshingizni kiriting:', state.age);
@@ -488,9 +491,9 @@ function renderProfile() {
   shareBtn.style.marginLeft = '8px';
   shareBtn.style.background = '#229ED9';
   shareBtn.style.color = '#fff';
-  shareBtn.innerText = '🎁 Do‘stni taklif qilish (+500 ⚡)';
+  shareBtn.innerText = 'Dostni taklif qilish (+500 ATP)';
   shareBtn.onclick = function() {
-    const shareUrl = 'https://' + 't.me/share/url?url=https://' + 't.me/yashnarov_bio_bot&text=' + encodeURIComponent('Men @yashnarov_bio biologiya o‘yinida ' + state.coins + ' ATP yig‘dim! Sen ham sinab ko‘r!');
+    const shareUrl = 'https://' + 't.me/share/url?url=https://' + 't.me/yashnarov_bio_bot&text=' + encodeURIComponent('Men @yashnarov_bio biologiya oyinida ' + state.coins + ' ATP yigdim! Sen ham sinab kor!');
     window.open(shareUrl, '_blank');
     addReward(500, 30);
   };
@@ -509,13 +512,13 @@ async function loadLeaderboard() {
   const listEl = document.getElementById('leaderboard-list');
   listEl.innerText = 'Yuklanmoqda...';
   const data = await fbFetch('users', 'GET');
-  if (!data) { listEl.innerText = 'Hozircha o‘quvchilar yo‘q.'; return; }
+  if (!data) { listEl.innerText = 'Hozircha oquvchilar yoq.'; return; }
   const rows = Object.values(data).sort(function(a, b) { return (Number(b.coins) || 0) - (Number(a.coins) || 0); }).slice(0, 50);
   listEl.innerHTML = '';
   let myRankText = '50+';
   rows.forEach(function(u, idx) {
     const pos = idx + 1;
-    const isMe = Number(u.telegram_id) === Number(tgUser.id);
+    const isMe = String(u.telegram_id) === String(tgUser.id);
     if (isMe) myRankText = '#' + pos;
     const row = document.createElement('div');
     row.className = isMe ? 'rank-row me' : 'rank-row';
@@ -542,7 +545,7 @@ async function loadAdminPanel() {
   const listEl = document.getElementById('admin-users-list');
   listEl.innerText = 'Oquvchilar yuklanmoqda...';
   const data = await fbFetch('users', 'GET');
-  if (!data) { listEl.innerText = 'Hozircha o‘quvchilar yo‘q.'; return; }
+  if (!data) { listEl.innerText = 'Hozircha oquvchilar yoq.'; return; }
   const rows = Object.values(data).sort(function(a, b) { return (Number(b.coins) || 0) - (Number(a.coins) || 0); });
   document.getElementById('total-users-count').innerText = rows.length;
   listEl.innerHTML = '';
@@ -582,4 +585,3 @@ function switchTab(tabName, btn) {
 }
 
 initApp();
-

@@ -28,11 +28,10 @@ let state = {
 };
 
 let currentFilter = '6';
-let currentQIndex = Number(localStorage.getItem('bio_q_idx')) || 0;
+let classProgress = JSON.parse(localStorage.getItem('bio_cls_prog') || '{"6":0,"7":0,"8":0,"9":0,"10":0,"11":0}');
 let blitzIndex = Number(localStorage.getItem('bio_b_idx')) || 0;
 let logoClicks = 0;
 
-// TO'G'RIDAN-TO'G'RI TEZKOR SUPABASE SO'ROVI (KUTUBXONASIZ)
 async function sbFetch(path, method, body) {
   const headers = {
     'apikey': SUPABASE_KEY,
@@ -132,7 +131,7 @@ function saveLocal() {
   localStorage.setItem('bio_cname', state.customName);
   localStorage.setItem('bio_daily', state.lastDaily);
   localStorage.setItem('bio_solved_p', JSON.stringify(state.solvedProblems));
-  localStorage.setItem('bio_q_idx', currentQIndex);
+  localStorage.setItem('bio_cls_prog', JSON.stringify(classProgress));
   localStorage.setItem('bio_b_idx', blitzIndex);
 }
 
@@ -261,7 +260,7 @@ function buyUpgrade(id, cost, power) {
 }
 
 function selectClass(cls, btn) {
-  currentFilter = cls;
+  currentFilter = String(cls);
   document.querySelectorAll('.cls-btn').forEach(function(b) { b.classList.remove('active'); });
   btn.classList.add('active');
   loadQuestion();
@@ -278,23 +277,24 @@ function loadQuestion() {
   const list = QUESTIONS.filter(function(q) { return String(q.cls) === String(currentFilter); });
   if (!list.length) { box.innerText = currentFilter + '-sinf testlari tez orada yuklanadi!'; return; }
 
-  const q = list[currentQIndex % list.length];
+  const idx = classProgress[currentFilter] || 0;
+  const q = list[idx % list.length];
   const meta = document.createElement('div');
   meta.className = 'q-meta';
-  meta.innerText = (q.topic || currentFilter + '-sinf') + ' • Savol ' + ((currentQIndex % list.length) + 1) + '/' + list.length + ' • +100 ATP';
+  meta.innerText = (q.topic || currentFilter + '-sinf') + ' • Savol ' + ((idx % list.length) + 1) + '/' + list.length + ' • +100 ATP';
   const qText = document.createElement('div');
   qText.className = 'q-text';
   qText.innerText = q.q;
-  box.appendChild(meta);
-  box.appendChild(qText);
+box.appendChild(meta);
+box.appendChild(qText);
 
-  q.options.forEach(function(opt, idx) {
-    const btn = document.createElement('button');
-    btn.className = 'opt-btn';
-    btn.innerText = opt;
-    btn.onclick = function() { checkAnswer(btn, idx, q.correct, 'test'); };
-    box.appendChild(btn);
-  });
+q.options.forEach(function(opt, optIdx) {
+  const btn = document.createElement('button');
+  btn.className = 'opt-btn';
+  btn.innerText = opt;
+  btn.onclick = function() { checkAnswer(btn, optIdx, q.correct, 'test'); };
+  box.appendChild(btn);
+});
 }
 
 function loadBlitz() {
@@ -339,8 +339,13 @@ function checkAnswer(btn, chosen, correct, mode) {
   }
 
   setTimeout(function() {
-    if (mode === 'blitz') { blitzIndex++; loadBlitz(); }
-    else { currentQIndex++; loadQuestion(); }
+    if (mode === 'blitz') {
+      blitzIndex++;
+      loadBlitz();
+    } else {
+      classProgress[currentFilter] = (classProgress[currentFilter] || 0) + 1;
+      loadQuestion();
+    }
     saveLocal();
   }, 1100);
 }

@@ -4,14 +4,15 @@ const ADMIN_PASS = 'Ayyub2027';
 const tg = window.Telegram ? window.Telegram.WebApp : null;
 if (tg) { tg.expand(); tg.ready(); }
 
-const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : {
-  id: 999000111,
-  first_name: 'Biolog',
-  username: 'yashnarov'
-};
+let fallbackId = localStorage.getItem('bio_unique_uid');
+if (!fallbackId) {
+  fallbackId = String(Date.now()) + String(Math.floor(Math.random() * 10000));
+  localStorage.setItem('bio_unique_uid', fallbackId);
+}
 
-let state = {
-  coins: Number(localStorage.getItem('bio_coins')) || 0,
+const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id)
+  ? tg.initDataUnsafe.user
+  : { id: fallbackId, first_name: 'Oquvchi_' + fallbackId.slice(-4), username: '' };
   xp: Number(localStorage.getItem('bio_xp')) || 0,
   level: Number(localStorage.getItem('bio_level')) || 1,
   hp: localStorage.getItem('bio_hp') !== null ? Number(localStorage.getItem('bio_hp')) : 100,

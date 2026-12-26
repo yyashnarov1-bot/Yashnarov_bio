@@ -2,7 +2,6 @@ const SUPABASE_URL = 'https://' + 'kudsavnpxzsvijamkhts' + '.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_NsiOsjnot1nQsmpLk0FaFw_olfWansA';
 const ADMIN_PASS = 'Ayyub2027';
 
-let db = null;
 const tg = window.Telegram ? window.Telegram.WebApp : null;
 if (tg) { tg.expand(); tg.ready(); }
 
@@ -32,6 +31,22 @@ let currentFilter = '6';
 let currentQIndex = Number(localStorage.getItem('bio_q_idx')) || 0;
 let blitzIndex = Number(localStorage.getItem('bio_b_idx')) || 0;
 let logoClicks = 0;
+
+// TO'G'RIDAN-TO'G'RI TEZKOR SUPABASE SO'ROVI (KUTUBXONASIZ)
+async function sbFetch(path, method, body) {
+  const headers = {
+    'apikey': SUPABASE_KEY,
+    'Authorization': 'Bearer ' + SUPABASE_KEY,
+    'Content-Type': 'application/json'
+  };
+  if (method === 'POST') headers['Prefer'] = 'resolution=merge-duplicates,return=representation';
+  if (method === 'PATCH') headers['Prefer'] = 'return=representation';
+  const opts = { method: method || 'GET', headers: headers };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(SUPABASE_URL + '/rest/v1/' + path, opts);
+  if (!res.ok) return null;
+  return await res.json();
+}
 
 function getRankTitle(lvl) {
   if (lvl >= 20) return 'Akademik (@yashnarov_bio)';
@@ -78,36 +93,29 @@ function checkDailyBonus() {
   }
 }
 
-function connectDB() {
-  const s = document.createElement('script');
-  s.src = 'https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-  s.async = true;
-  s.onload = async function() {
-    try {
-      if (!window.supabase) return;
-      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-      const res = await db.from('users').select('*').eq('telegram_id', tgUser.id).single();
-      if (res.data) {
-        state.coins = Math.max(state.coins, Number(res.data.coins) || 0);
-        state.xp = Math.max(state.xp, Number(res.data.xp) || 0);
-        state.level = Math.max(state.level, Number(res.data.level) || 1);
-        state.subBonus = state.subBonus || Boolean(res.data.sub_bonus);
-        saveLocal();
-        updateUI();
-      } else {
-        await db.from('users').insert([{
-          telegram_id: tgUser.id,
-          full_name: state.customName,
-          username: tgUser.username || '',
-          coins: state.coins,
-          xp: state.xp,
-          level: state.level,
-          sub_bonus: state.subBonus
-        }]);
-      }
-    } catch (e) {}
-  };
-  document.body.appendChild(s);
+async function connectDB() {
+  try {
+    const rows = await sbFetch('users?telegram_id=eq.' + tgUser.id + '&select=*', 'GET');
+    if (rows && rows.length > 0) {
+      const u = rows[0];
+      state.coins = Math.max(state.coins, Number(u.coins) || 0);
+      state.xp = Math.max(state.xp, Number(u.xp) || 0);
+      state.level = Math.max(state.level, Number(u.level) || 1);
+      state.subBonus = state.subBonus || Boolean(u.sub_bonus);
+      saveLocal();
+      updateUI();
+    } else {
+      await sbFetch('users', 'POST', {
+        telegram_id: tgUser.id,
+        full_name: state.customName,
+        username: tgUser.username || '',
+        coins: state.coins,
+        xp: state.xp,
+        level: state.level,
+        sub_bonus: state.subBonus
+      });
+    }
+  } catch (e) {}
 }
 
 function saveLocal() {
@@ -131,11 +139,10 @@ function saveLocal() {
 let syncTimer;
 function syncDB() {
   saveLocal();
-  if (!db) return;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(async function() {
     try {
-      await db.from('users').upsert({
+      await sbFetch('users?on_conflict=telegram_id', 'POST', {
         telegram_id: tgUser.id,
         full_name: state.customName,
         username: tgUser.username || '',
@@ -146,7 +153,7 @@ function syncDB() {
         updated_at: new Date().toISOString()
       });
     } catch (e) {}
-  }, 600);
+  }, 500);
 }
 
 function changeHP(amount) {
@@ -501,12 +508,11 @@ function renderProfile() {
 async function loadLeaderboard() {
   const listEl = document.getElementById('leaderboard-list');
   listEl.innerText = 'Yuklanmoqda...';
-  if (!db) return;
-  const res = await db.from('users').select('*').order('coins', { ascending: false }).limit(50);
-  if (!res.data) return;
+  const rows = await sbFetch('users?select=*&order=coins.desc&limit=50', 'GET');
+  if (!rows) { listEl.innerText = 'Internet ulanishini tekshiring.'; return; }
   listEl.innerHTML = '';
   let myRankText = '50+';
-  res.data.forEach(function(u, idx) {
+  rows.forEach(function(u, idx) {
     const pos = idx + 1;
     const isMe = Number(u.telegram_id) === Number(tgUser.id);
     if (isMe) myRankText = '#' + pos;
@@ -534,12 +540,11 @@ async function loadLeaderboard() {
 async function loadAdminPanel() {
   const listEl = document.getElementById('admin-users-list');
   listEl.innerText = 'Oquvchilar yuklanmoqda...';
-  if (!db) return;
-  const res = await db.from('users').select('*').order('coins', { ascending: false });
-  if (!res.data) return;
-  document.getElementById('total-users-count').innerText = res.data.length;
+  const rows = await sbFetch('users?select=*&order=coins.desc', 'GET');
+  if (!rows) { listEl.innerText = 'Xatolik yuz berdi.'; return; }
+  document.getElementById('total-users-count').innerText = rows.length;
   listEl.innerHTML = '';
-  res.data.forEach(function(u, i) {
+  rows.forEach(function(u, i) {
     const row = document.createElement('div');
     row.className = 'rank-row';
     const info = document.createElement('div');
@@ -557,7 +562,7 @@ async function loadAdminPanel() {
     giftBtn.style.fontSize = '11px';
     giftBtn.innerText = '+500 ATP';
     giftBtn.onclick = async function() {
-      await db.from('users').update({ coins: Number(u.coins) + 500 }).eq('telegram_id', u.telegram_id);
+      await sbFetch('users?telegram_id=eq.' + u.telegram_id, 'PATCH', { coins: Number(u.coins) + 500 });
       loadAdminPanel();
     };
     row.appendChild(info);

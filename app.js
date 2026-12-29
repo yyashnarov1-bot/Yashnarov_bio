@@ -253,7 +253,7 @@ function updateUI() {
 function renderUpgrades() {
   const box = document.getElementById('upgrades-container');
   box.innerHTML = '';
-  const list = (typeof UPGRADES !== 'undefined') ? UPGRADES : [];
+  const list = (typeof UPGRADES !== 'undefined') ? UPGRADES : new Array();
   list.forEach(function(u) {
     const lvl = state.upgrades[u.id] || 0;
     const cost = Math.floor(u.baseCost * Math.pow(1.5, lvl));
@@ -302,9 +302,9 @@ function loadQuestion() {
     box.innerText = 'Joningiz tugadi (0 HP)! Lab bolimidan 300 ATP ga jon toldiring.';
     return;
   }
-  let list = [];
+  let list = new Array();
   if (currentFilter === 'sertifikat') {
-    list = (typeof SERTIFIKAT_QUESTIONS !== 'undefined') ? SERTIFIKAT_QUESTIONS : [];
+    list = (typeof SERTIFIKAT_QUESTIONS !== 'undefined') ? SERTIFIKAT_QUESTIONS : new Array();
   } else if (typeof QUESTIONS !== 'undefined') {
     list = QUESTIONS.filter(function(q) { return String(q.cls) === String(currentFilter); });
   }
@@ -373,8 +373,8 @@ function renderStudy(type) {
   const box = document.getElementById('study-container');
   box.innerHTML = '';
   if (type === 'problems') {
-    const baseProbs = (typeof PROBLEMS !== 'undefined') ? PROBLEMS : [];
-    const certProbs = (typeof SERTIFIKAT_PROBLEMS !== 'undefined') ? SERTIFIKAT_PROBLEMS : [];
+    const baseProbs = (typeof PROBLEMS !== 'undefined') ? PROBLEMS : new Array();
+    const certProbs = (typeof SERTIFIKAT_PROBLEMS !== 'undefined') ? SERTIFIKAT_PROBLEMS : new Array();
     const allProbs = certProbs.concat(baseProbs);
     allProbs.forEach(function(p, idx) {
       const card = document.createElement('div');

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>@yashnarov_bio — Biologiya Laboratoriyasi</title>
-  <link rel="stylesheet" href="style.css?v=55" />
+  <title>@yashnarov_bio — Biologiya Mega-Akademiyasi</title>
+  <link rel="stylesheet" href="style.css?v=70" />
   <script src="https://telegram.org" async></script>
 </head>
 <body>
@@ -28,17 +28,34 @@
     <span class="xp-text" id="xp-text">0 / 100 XP</span>
   </div>
 
+  <!-- ADMIN JONLI E'LON BANNERI -->
+  <div class="live-banner">
+    <span id="live-banner-text">🔥 Yangi onlayn guruhlarga skidka narxlarda qabul ochiq! — @yashnarov</span>
+    <a href="https://t.me" target="_blank" style="color:#00f59b; font-weight:800; text-decoration:none; white-space:nowrap;">Yozilish →</a>
+  </div>
+
   <main id="app-content">
     <!-- 1. LABORATORIYA VA KURSLAR -->
     <section id="tab-lab" class="tab-section active">
       <div class="hero-card">
-        <div class="lab-icon" id="main-bio-btn" onclick="tapBio()">🦠</div>
+        <div class="avatar-ring" id="main-bio-btn" onclick="tapBio()">🦠</div>
         <h3>Bio-Reaktor</h3>
-        <p>Hujayrani bosing yoki test yechib ATP energiya yig‘ing!</p>
+        <p style="font-size:13px; color:#94a3b8;">Hujayrani bosing yoki test yechib ATP energiya yig‘ing!</p>
         <div class="tap-power">+<span id="tap-power-val">1</span> ATP / bosish</div>
-        <div style="margin-top:10px;">
-          <button class="buy-btn" style="background:#ff4d6d; color:#fff; font-size:12px;" onclick="healHP()">❤️ Jonni to‘ldirish (300 ⚡)</button>
+        <div style="margin-top:10px; display:flex; justify-content:center; gap:8px;">
+          <button class="buy-btn" style="background:#ff4d6d; color:#fff; font-size:11px;" onclick="healHP()">❤️ Jon to‘ldirish (300 ⚡)</button>
+          <button class="buy-btn" style="background:#facc15; color:#060b16; font-size:11px;" onclick="openShopModal()">🛍️ Avatar & Ramka</button>
         </div>
+      </div>
+
+      <!-- TEZKOR MINI-O'YINLAR VA LAB TUGMALARI -->
+      <div class="quick-grid">
+        <div class="quick-btn" onclick="switchTab('arena', null); renderArenaView('wheel');"><span>🎰</span><small>Omad Barabani</small></div>
+        <div class="quick-btn" onclick="switchTab('arena', null); renderArenaView('missions');"><span>🎯</span><small>Missiyalar</small></div>
+        <div class="quick-btn" onclick="switchTab('arena', null); renderArenaView('exam');"><span>⏰</span><small>DTM Imtihon</small></div>
+        <div class="quick-btn" onclick="switchTab('arena', null); renderArenaView('duel');"><span>⚔️</span><small>1v1 Duel</small></div>
+        <div class="quick-btn" onclick="switchTab('arena', null); renderArenaView('mistakes');"><span>🧩</span><small>Xatolar Savati</small></div>
+        <div class="quick-btn" onclick="openVirtualLabs()"><span>🔬</span><small>DNK & Qon Lab</small></div>
       </div>
 
       <!-- ONLAYN KURSLAR VA SKIDKA NARXLARI -->
@@ -88,22 +105,40 @@
       <div id="quiz-box" class="quiz-card"></div>
     </section>
 
-    <!-- 3. SAVOL-JAVOB -->
-    <section id="tab-blitz" class="tab-section">
-      <div class="rank-header">
-        <h3>❓ Tezkor Savol-Javob</h3>
-        <p>To‘g‘ri javob: <b>+150 ⚡</b> • Xato javob: <b>-15 ❤️ HP</b></p>
+    <!-- 3. ARENA (DO'KON, BARABAN, IMTIHON, DUEL, XATOLAR) -->
+    <section id="tab-arena" class="tab-section">
+      <div class="sub-tabs">
+        <button class="sub-btn active" data-view="shop" onclick="renderArenaView('shop')">🛍️ Do‘kon</button>
+        <button class="sub-btn" data-view="wheel" onclick="renderArenaView('wheel')">🎰 Baraban</button>
+        <button class="sub-btn" data-view="exam" onclick="renderArenaView('exam')">⏰ Imtihon</button>
+        <button class="sub-btn" data-view="duel" onclick="renderArenaView('duel')">⚔️ 1v1 Duel</button>
+        <button class="sub-btn" data-view="missions" onclick="renderArenaView('missions')">🎯 Missiya</button>
+        <button class="sub-btn" data-view="mistakes" onclick="renderArenaView('mistakes')">🧩 Xatolar</button>
       </div>
-      <div id="blitz-box" class="quiz-card"></div>
+      <div id="arena-container"></div>
     </section>
 
-    <!-- 4. MASALALAR VA NAZARIYA -->
+    <!-- 4. MASALALAR, NAZARIYA VA VIRTUAL LAB -->
     <section id="tab-study" class="tab-section">
       <div class="sub-tabs">
         <button class="sub-btn active" onclick="switchStudy('problems', this)">🧬 Masalalar</button>
         <button class="sub-btn" onclick="switchStudy('theory', this)">📖 Nazariya</button>
+        <button class="sub-btn" onclick="openVirtualLabs()">🔬 Virtual Lab</button>
       </div>
       <div id="study-container"></div>
+    </section>
+
+    <!-- 4.5 VIRTUAL LABORATORIYALAR -->
+    <section id="tab-labs" class="tab-section">
+      <div class="sub-tabs">
+        <button class="sub-btn active" data-tool="dna" onclick="renderLabTool('dna')">🧬 DNK/Oqsil</button>
+        <button class="sub-btn" data-tool="blood" onclick="renderLabTool('blood')">🩸 Qon Guruhi</button>
+        <button class="sub-btn" data-tool="atp" onclick="renderLabTool('atp')">⚡ ATF Hisob</button>
+        <button class="sub-btn" data-tool="mitoz" onclick="renderLabTool('mitoz')">🔬 Mitoz/Meyoz</button>
+        <button class="sub-btn" data-tool="cards" onclick="renderLabTool('cards')">🃏 Kartalar</button>
+        <button class="sub-btn" data-tool="atlas" onclick="renderLabTool('atlas')">💊 Atlas</button>
+      </div>
+      <div id="lab-tool-container"></div>
     </section>
 
     <!-- 5. REYTING VA PROFIL -->
@@ -129,6 +164,11 @@
         <h3>👑 Admin Nazorat Paneli</h3>
         <p>Jami real o‘quvchilar: <b id="total-users-count">0</b> ta</p>
       </div>
+      <div class="quiz-card">
+        <b>📢 Jonli E’lon Matnini O‘zgartirish:</b>
+        <input type="text" id="admin-banner-in" class="lab-input" placeholder="Yangi e'lon matnini yozing...">
+        <button class="buy-btn" style="width:100%;" onclick="saveAdminBanner()">✅ E’lonni saqlash</button>
+      </div>
       <div id="admin-users-list"></div>
     </section>
   </main>
@@ -136,13 +176,5 @@
   <nav class="bottom-nav">
     <button class="nav-item active" onclick="switchTab('lab', this)"><span>🧪</span><small>Lab</small></button>
     <button class="nav-item" onclick="switchTab('tests', this)"><span>📝</span><small>Testlar</small></button>
-    <button class="nav-item" onclick="switchTab('blitz', this)"><span>❓</span><small>Savol-Javob</small></button>
-    <button class="nav-item" onclick="switchTab('study', this)"><span>📖</span><small>Nazariya</small></button>
-    <button class="nav-item" onclick="switchTab('rank', this)"><span>👤</span><small>Reyting/Profil</small></button>
-  </nav>
-
-  <script src="data.js?v=55" defer></script>
-  <script src="sertifikat.js?v=55" defer></script>
-  <script src="app.js?v=55" defer></script>
-</body>
-</html>
+    <button class="nav-item" onclick="switchTab('arena', this); renderArenaView('shop');"><span>🎮</span><small>Arena</small></button>
+    <button class="nav-item" onclick="switchTab('study', this)"><span>📖</span><small>Bilim</small></button>

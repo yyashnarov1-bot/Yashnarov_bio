@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>@yashnarov_bio — Biologiya Laboratoriyasi</title>
-  <link rel="stylesheet" href="style.css?v=30" />
+  <link rel="stylesheet" href="style.css?v=55" />
   <script src="https://telegram.org" async></script>
 </head>
 <body>
@@ -53,12 +53,8 @@
           <span style="font-size:12px; color:#cbd5e1;">📚 0 dan Milliy sertifikat va DTM darajasigacha tayyorlov, genetika masalalari tahlili va doimiy nazorat!</span>
         </div>
         <div class="promo-buttons">
-          <a href="https://t.me" target="_blank" class="social-btn tg">
-            ✍️ Yozilish (@yashnarov)
-          </a>
-          <a href="https://instagram.com" target="_blank" class="social-btn ig">
-            📸 Instagram (@yashnarov_bio)
-          </a>
+          <a href="https://t.me" target="_blank" class="social-btn tg">✍️ Yozilish (@yashnarov)</a>
+          <a href="https://instagram.com" target="_blank" class="social-btn ig">📸 Instagram (@yashnarov_bio)</a>
         </div>
       </div>
 
@@ -78,7 +74,7 @@
       <div class="upgrade-list" id="upgrades-container"></div>
     </section>
 
-    <!-- 2. TESTLAR -->
+    <!-- 2. TESTLAR VA MILLIY SERTIFIKAT -->
     <section id="tab-tests" class="tab-section">
       <div class="class-selector">
         <button class="cls-btn active" onclick="selectClass('6', this)">6-sinf</button>
@@ -87,6 +83,7 @@
         <button class="cls-btn" onclick="selectClass('9', this)">9-sinf</button>
         <button class="cls-btn" onclick="selectClass('10', this)">10-sinf</button>
         <button class="cls-btn" onclick="selectClass('11', this)">11-sinf</button>
+        <button class="cls-btn" style="border-color:#facc15; color:#facc15;" onclick="selectClass('sertifikat', this)">🏆 Milliy Sertifikat</button>
       </div>
       <div id="quiz-box" class="quiz-card"></div>
     </section>
@@ -117,7 +114,7 @@
       </div>
       <div id="rank-sub-board">
         <div class="rank-header">
-          <p>Sizning o‘rningiz: <b id="my-rank">#-</b></p>
+          <p>Sizning o‘rningiz: <b id="my-rank">#-</b> (To‘g‘ri testlar bo‘yicha)</p>
         </div>
         <div class="leaderboard-list" id="leaderboard-list"></div>
       </div>
@@ -144,8 +141,8 @@
     <button class="nav-item" onclick="switchTab('rank', this)"><span>👤</span><small>Reyting/Profil</small></button>
   </nav>
 
-  <script src="data.js?v=40" defer></script>
-<script src="app.js?v=40" defer></script>
-
+  <script src="data.js?v=55" defer></script>
+  <script src="sertifikat.js?v=55" defer></script>
+  <script src="app.js?v=55" defer></script>
 </body>
 </html>

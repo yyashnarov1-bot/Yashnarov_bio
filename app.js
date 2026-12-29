@@ -31,7 +31,7 @@ let state = {
 };
 
 let currentFilter = '6';
-let classProgress = JSON.parse(localStorage.getItem('bio_cls_prog') || '{"6":0,"7":0,"8":0,"9":0,"10":0,"11":0}');
+let classProgress = JSON.parse(localStorage.getItem('bio_cls_prog') || '{"6":0,"7":0,"8":0,"9":0,"10":0,"11":0,"sertifikat":0}');
 let blitzIndex = Number(localStorage.getItem('bio_b_idx')) || 0;
 let logoClicks = 0;
 
@@ -98,15 +98,26 @@ async function connectDB() {
       state.coins = Math.max(state.coins, Number(u.coins) || 0);
       state.xp = Math.max(state.xp, Number(u.xp) || 0);
       state.level = Math.max(state.level, Number(u.level) || 1);
+      state.correctCount = Math.max(state.correctCount, Number(u.correct_count) || 0);
+      state.wrongCount = Math.max(state.wrongCount, Number(u.wrong_count) || 0);
       state.subBonus = state.subBonus || Boolean(u.sub_bonus);
+      if (u.class_progress) {
+        Object.keys(u.class_progress).forEach(function(k) {
+          classProgress[k] = Math.max(classProgress[k] || 0, Number(u.class_progress[k]) || 0);
+        });
+      }
       saveLocal();
       updateUI();
+      loadQuestion();
     } else {
       await fbFetch('users/' + tgUser.id, 'PUT', {
         telegram_id: tgUser.id,
         full_name: state.customName,
         username: tgUser.username || '',
         coins: state.coins,
+        correct_count: state.correctCount,
+        wrong_count: state.wrongCount,
+        class_progress: classProgress,
         xp: state.xp,
         level: state.level,
         sub_bonus: state.subBonus
@@ -144,6 +155,9 @@ function syncDB() {
         full_name: state.customName,
         username: tgUser.username || '',
         coins: state.coins,
+        correct_count: state.correctCount,
+        wrong_count: state.wrongCount,
+        class_progress: classProgress,
         xp: state.xp,
         level: state.level,
         sub_bonus: state.subBonus,
@@ -271,15 +285,23 @@ function loadQuestion() {
     box.innerText = 'Joningiz tugadi (0 HP)! Lab bolimidan 300 ATP ga jon toldiring.';
     return;
   }
-  if (typeof QUESTIONS === 'undefined') { box.innerText = 'Savollar yuklanmoqda...'; return; }
-  const list = QUESTIONS.filter(function(q) { return String(q.cls) === String(currentFilter); });
-  if (!list.length) { box.innerText = currentFilter + '-sinf testlari tez orada yuklanadi!'; return; }
+  let list = [];
+  if (currentFilter === 'sertifikat') {
+    list = (typeof SERTIFIKAT_QUESTIONS !== 'undefined') ? SERTIFIKAT_QUESTIONS : [];
+  } else if (typeof QUESTIONS !== 'undefined') {
+    list = QUESTIONS.filter(function(q) { return String(q.cls) === String(currentFilter); });
+  }
+  if (!list.length) {
+    box.innerText = (currentFilter === 'sertifikat' ? 'Milliy Sertifikat' : currentFilter + '-sinf') + ' testlari yuklanmoqda...';
+    return;
+  }
 
   const idx = classProgress[currentFilter] || 0;
   const q = list[idx % list.length];
   const meta = document.createElement('div');
   meta.className = 'q-meta';
-  meta.innerText = (q.topic || currentFilter + '-sinf') + ' • Savol ' + ((idx % list.length) + 1) + '/' + list.length + ' • +100 ATP';
+  const rewardTxt = currentFilter === 'sertifikat' ? '+250 ATP' : '+100 ATP';
+  meta.innerText = (q.topic || currentFilter) + ' • Savol ' + ((idx % list.length) + 1) + '/' + list.length + ' • ' + rewardTxt;
   const qText = document.createElement('div');
   qText.className = 'q-text';
   qText.innerText = q.q;
@@ -326,7 +348,9 @@ function checkAnswer(btn, chosen, correct, mode) {
   if (chosen === correct) {
     btn.classList.add('correct');
     state.correctCount++;
-    addReward(mode === 'blitz' ? 150 : 100, 25);
+    const coinsWon = mode === 'blitz' ? 150 : (currentFilter === 'sertifikat' ? 250 : 100);
+    const xpWon = currentFilter === 'sertifikat' ? 50 : 25;
+    addReward(coinsWon, xpWon);
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
   } else {
     btn.classList.add('wrong');
@@ -344,7 +368,7 @@ function checkAnswer(btn, chosen, correct, mode) {
       classProgress[currentFilter] = (classProgress[currentFilter] || 0) + 1;
       loadQuestion();
     }
-    saveLocal();
+    syncDB();
   }, 1100);
 }
 
@@ -357,8 +381,11 @@ function switchStudy(type, btn) {
 function renderStudy(type) {
   const box = document.getElementById('study-container');
   box.innerHTML = '';
-  if (type === 'problems' && typeof PROBLEMS !== 'undefined') {
-    PROBLEMS.forEach(function(p, idx) {
+  if (type === 'problems') {
+    const baseProbs = (typeof PROBLEMS !== 'undefined') ? PROBLEMS : [];
+    const certProbs = (typeof SERTIFIKAT_PROBLEMS !== 'undefined') ? SERTIFIKAT_PROBLEMS : [];
+    const allProbs = certProbs.concat(baseProbs);
+    allProbs.forEach(function(p, idx) {
       const card = document.createElement('div');
       card.className = 'study-card';
       const title = document.createElement('b');
@@ -493,7 +520,7 @@ function renderProfile() {
   shareBtn.style.color = '#fff';
   shareBtn.innerText = 'Dostni taklif qilish (+500 ATP)';
   shareBtn.onclick = function() {
-    const shareUrl = 'https://' + 't.me/share/url?url=https://' + 't.me/yashnarov_bio_bot&text=' + encodeURIComponent('Men @yashnarov_bio biologiya oyinida ' + state.coins + ' ATP yigdim! Sen ham sinab kor!');
+    const shareUrl = 'https://' + 't.me/share/url?url=https://' + 't.me/yashnarov_bio_bot&text=' + encodeURIComponent('Men @yashnarov_bio biologiya oyinida ' + state.correctCount + ' ta testni togri yechdim! Sen ham sinab kor!');
     window.open(shareUrl, '_blank');
     addReward(500, 30);
   };
@@ -513,10 +540,16 @@ async function loadLeaderboard() {
   listEl.innerText = 'Yuklanmoqda...';
   const data = await fbFetch('users', 'GET');
   if (!data) { listEl.innerText = 'Hozircha oquvchilar yoq.'; return; }
-  const rows = Object.values(data).sort(function(a, b) { return (Number(b.coins) || 0) - (Number(a.coins) || 0); }).slice(0, 50);
+  const rows = Object.values(data).sort(function(a, b) {
+    return (Number(b.correct_count) || 0) - (Number(a.correct_count) || 0);
+  }).slice(0, 50);
   listEl.innerHTML = '';
   let myRankText = '50+';
   rows.forEach(function(u, idx) {
+    const pos = idx + 1;
+    const isMe = String(u.telegram_id) === String(tgUser.id);
+    if (isMe) myRankText = '#' + pos;
+    const row = document.createElement('div');
     const pos = idx + 1;
     const isMe = String(u.telegram_id) === String(tgUser.id);
     if (isMe) myRankText = '#' + pos;
@@ -528,12 +561,12 @@ async function loadLeaderboard() {
     posEl.className = 'rank-pos';
     posEl.innerText = '#' + pos;
     const nameEl = document.createElement('b');
-    nameEl.innerText = u.full_name + ' (LVL ' + u.level + ')';
+    nameEl.innerText = u.full_name + ' (LVL ' + (u.level || 1) + ')';
     left.appendChild(posEl);
     left.appendChild(nameEl);
     const right = document.createElement('b');
     right.style.color = 'var(--neon-green)';
-    right.innerText = Number(u.coins).toLocaleString() + ' ATP';
+    right.innerText = '✅ ' + (Number(u.correct_count) || 0) + ' ta test';
     row.appendChild(left);
     row.appendChild(right);
     listEl.appendChild(row);
@@ -546,7 +579,9 @@ async function loadAdminPanel() {
   listEl.innerText = 'Oquvchilar yuklanmoqda...';
   const data = await fbFetch('users', 'GET');
   if (!data) { listEl.innerText = 'Hozircha oquvchilar yoq.'; return; }
-  const rows = Object.values(data).sort(function(a, b) { return (Number(b.coins) || 0) - (Number(a.coins) || 0); });
+  const rows = Object.values(data).sort(function(a, b) {
+    return (Number(b.correct_count) || 0) - (Number(a.correct_count) || 0);
+  });
   document.getElementById('total-users-count').innerText = rows.length;
   listEl.innerHTML = '';
   rows.forEach(function(u, i) {
@@ -558,7 +593,7 @@ async function loadAdminPanel() {
     const sub = document.createElement('div');
     sub.style.fontSize = '11px';
     sub.style.color = '#94a3b8';
-    sub.innerText = 'ID: ' + u.telegram_id + ' | LVL ' + u.level + ' | ' + Number(u.coins).toLocaleString() + ' ATP';
+    sub.innerText = '✅ ' + (Number(u.correct_count) || 0) + ' test | LVL ' + (u.level || 1) + ' | ' + Number(u.coins || 0).toLocaleString() + ' ATP';
     info.appendChild(title);
     info.appendChild(sub);
     const giftBtn = document.createElement('button');
@@ -567,7 +602,7 @@ async function loadAdminPanel() {
     giftBtn.style.fontSize = '11px';
     giftBtn.innerText = '+500 ATP';
     giftBtn.onclick = async function() {
-      await fbFetch('users/' + u.telegram_id, 'PATCH', { coins: Number(u.coins) + 500 });
+      await fbFetch('users/' + u.telegram_id, 'PATCH', { coins: Number(u.coins || 0) + 500 });
       loadAdminPanel();
     };
     row.appendChild(info);

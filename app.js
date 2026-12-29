@@ -32,7 +32,6 @@ let state = {
 
 let currentFilter = '6';
 let classProgress = JSON.parse(localStorage.getItem('bio_cls_prog') || '{"6":0,"7":0,"8":0,"9":0,"10":0,"11":0,"sertifikat":0}');
-let blitzIndex = Number(localStorage.getItem('bio_b_idx')) || 0;
 let logoClicks = 0;
 
 async function fbFetch(path, method, body) {
@@ -72,12 +71,30 @@ function initApp() {
       }
     };
   }
+  if (typeof applyAvatarVisuals === 'function') applyAvatarVisuals();
   updateUI();
   loadQuestion();
-  loadBlitz();
   renderStudy('problems');
   renderProfile();
   connectDB();
+  loadLiveBanner();
+}
+
+async function loadLiveBanner() {
+  try {
+    const txt = await fbFetch('settings/banner', 'GET');
+    if (txt && document.getElementById('live-banner-text')) {
+      document.getElementById('live-banner-text').innerText = txt;
+    }
+  } catch (e) {}
+}
+
+async function saveAdminBanner() {
+  const val = document.getElementById('admin-banner-in')?.value.trim();
+  if (!val) return;
+  await fbFetch('settings/banner', 'PUT', val);
+  document.getElementById('live-banner-text').innerText = val;
+  alert('Jonli elon yangilandi!');
 }
 
 function checkDailyBonus() {
@@ -141,7 +158,6 @@ function saveLocal() {
   localStorage.setItem('bio_daily', state.lastDaily);
   localStorage.setItem('bio_solved_p', JSON.stringify(state.solvedProblems));
   localStorage.setItem('bio_cls_prog', JSON.stringify(classProgress));
-  localStorage.setItem('bio_b_idx', blitzIndex);
 }
 
 let syncTimer;
@@ -184,6 +200,7 @@ function healHP() {
 
 function tapBio() {
   addReward(state.tapPower, 1);
+  if (typeof trackMission === 'function') trackMission('tap');
   if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
   const el = document.createElement('div');
   el.className = 'float-num';
@@ -312,43 +329,21 @@ function loadQuestion() {
     const btn = document.createElement('button');
     btn.className = 'opt-btn';
     btn.innerText = opt;
-    btn.onclick = function() { checkAnswer(btn, optIdx, q.correct, 'test'); };
+    btn.onclick = function() { checkAnswer(btn, optIdx, q.correct, q); };
     box.appendChild(btn);
   });
 }
 
-function loadBlitz() {
-  const box = document.getElementById('blitz-box');
-  box.innerHTML = '';
-  if (state.hp <= 0) { box.innerText = 'Joningiz tugadi! Jonni toldiring.'; return; }
-  if (typeof BLITZ_QUESTIONS === 'undefined' || !BLITZ_QUESTIONS.length) return;
-  const q = BLITZ_QUESTIONS[blitzIndex % BLITZ_QUESTIONS.length];
-  const meta = document.createElement('div');
-  meta.className = 'q-meta';
-  meta.innerText = 'Blits Savol #' + ((blitzIndex % BLITZ_QUESTIONS.length) + 1) + ' • +150 ATP';
-  const qText = document.createElement('div');
-  qText.className = 'q-text';
-  qText.innerText = q.q;
-  box.appendChild(meta);
-  box.appendChild(qText);
-  q.options.forEach(function(opt, idx) {
-    const btn = document.createElement('button');
-    btn.className = 'opt-btn';
-    btn.innerText = opt;
-    btn.onclick = function() { checkAnswer(btn, idx, q.correct, 'blitz'); };
-    box.appendChild(btn);
-  });
-}
-
-function checkAnswer(btn, chosen, correct, mode) {
+function checkAnswer(btn, chosen, correct, qObj) {
   const parent = btn.parentElement;
   const allBtns = parent.querySelectorAll('.opt-btn');
   allBtns.forEach(function(b) { b.disabled = true; });
+  if (typeof trackMission === 'function') trackMission('test');
 
   if (chosen === correct) {
     btn.classList.add('correct');
     state.correctCount++;
-    const coinsWon = mode === 'blitz' ? 150 : (currentFilter === 'sertifikat' ? 250 : 100);
+    const coinsWon = currentFilter === 'sertifikat' ? 250 : 100;
     const xpWon = currentFilter === 'sertifikat' ? 50 : 25;
     addReward(coinsWon, xpWon);
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
@@ -356,25 +351,21 @@ function checkAnswer(btn, chosen, correct, mode) {
     btn.classList.add('wrong');
     state.wrongCount++;
     changeHP(-15);
+    if (typeof recordWrongQuestion === 'function') recordWrongQuestion(qObj);
     if (allBtns[correct]) allBtns[correct].classList.add('correct');
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
   }
 
   setTimeout(function() {
-    if (mode === 'blitz') {
-      blitzIndex++;
-      loadBlitz();
-    } else {
-      classProgress[currentFilter] = (classProgress[currentFilter] || 0) + 1;
-      loadQuestion();
-    }
+    classProgress[currentFilter] = (classProgress[currentFilter] || 0) + 1;
+    loadQuestion();
     syncDB();
   }, 1100);
 }
 
 function switchStudy(type, btn) {
-  document.querySelectorAll('.sub-btn').forEach(function(b) { b.classList.remove('active'); });
-  btn.classList.add('active');
+  document.querySelectorAll('#tab-study .sub-btn').forEach(function(b) { b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
   renderStudy(type);
 }
 
@@ -478,10 +469,11 @@ function renderProfile() {
   if (!card) return;
   const total = state.correctCount + state.wrongCount;
   const acc = total > 0 ? Math.round((state.correctCount / total) * 100) : 0;
+  const av = (typeof gameState !== 'undefined') ? gameState.avatar : '🦠';
   card.innerHTML = '';
 
   const h = document.createElement('h3');
-  h.innerText = 'Talaba Profili';
+  h.innerText = av + ' Talaba Profili';
   const p0 = document.createElement('p');
   p0.style.color = '#00d2ff';
   p0.style.fontWeight = '700';
@@ -550,10 +542,6 @@ async function loadLeaderboard() {
     const isMe = String(u.telegram_id) === String(tgUser.id);
     if (isMe) myRankText = '#' + pos;
     const row = document.createElement('div');
-    const pos = idx + 1;
-    const isMe = String(u.telegram_id) === String(tgUser.id);
-    if (isMe) myRankText = '#' + pos;
-    const row = document.createElement('div');
     row.className = isMe ? 'rank-row me' : 'rank-row';
     const left = document.createElement('div');
     left.className = 'rank-left';
@@ -614,7 +602,8 @@ async function loadAdminPanel() {
 function switchTab(tabName, btn) {
   document.querySelectorAll('.tab-section').forEach(function(s) { s.classList.remove('active'); });
   document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
-  document.getElementById('tab-' + tabName).classList.add('active');
+  const target = document.getElementById('tab-' + tabName);
+  if (target) target.classList.add('active');
   if (btn) btn.classList.add('active');
   if (tabName === 'rank') loadLeaderboard();
 }

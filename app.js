@@ -33,6 +33,7 @@ let state = {
 let currentFilter = '6';
 let classProgress = JSON.parse(localStorage.getItem('bio_cls_prog') || '{"6":0,"7":0,"8":0,"9":0,"10":0,"11":0,"sertifikat":0}');
 let logoClicks = 0;
+let dbLoaded = false;
 
 async function fbFetch(path, method, body) {
   const opts = { method: method || 'GET' };
@@ -110,7 +111,16 @@ function checkDailyBonus() {
 
 async function connectDB() {
   try {
-    const u = await fbFetch('users/' + tgUser.id, 'GET');
+    let u = await fbFetch('users/' + tgUser.id, 'GET');
+    if (!u && state.customName && state.customName !== 'Biolog') {
+      const all = await fbFetch('users', 'GET');
+      if (all) {
+        const found = Object.values(all).find(function(x) {
+          return x.full_name === state.customName && (Number(x.correct_count) || 0) > 0;
+        });
+        if (found) u = found;
+      }
+    }
     if (u) {
       state.coins = Math.max(state.coins, Number(u.coins) || 0);
       state.xp = Math.max(state.xp, Number(u.xp) || 0);
@@ -126,21 +136,10 @@ async function connectDB() {
       saveLocal();
       updateUI();
       loadQuestion();
-    } else {
-      await fbFetch('users/' + tgUser.id, 'PUT', {
-        telegram_id: tgUser.id,
-        full_name: state.customName,
-        username: tgUser.username || '',
-        coins: state.coins,
-        correct_count: state.correctCount,
-        wrong_count: state.wrongCount,
-        class_progress: classProgress,
-        xp: state.xp,
-        level: state.level,
-        sub_bonus: state.subBonus
-      });
     }
-  } catch (e) {}
+    dbLoaded = true;
+    syncDB();
+  } catch (e) { dbLoaded = true; }
 }
 
 function saveLocal() {
@@ -163,6 +162,7 @@ function saveLocal() {
 let syncTimer;
 function syncDB() {
   saveLocal();
+  if (!dbLoaded) return;
   clearTimeout(syncTimer);
   syncTimer = setTimeout(async function() {
     try {
@@ -289,323 +289,300 @@ function buyUpgrade(id, cost, power) {
 }
 
 function selectClass(cls, btn) {
-  currentFilter = String(cls);
-  document.querySelectorAll('.cls-btn').forEach(function(b) { b.classList.remove('active'); });
-  btn.classList.add('active');
-  loadQuestion();
+currentFilter = String(cls);
+document.querySelectorAll('.cls-btn').forEach(function(b) { b.classList.remove('active'); });
+btn.classList.add('active');
+loadQuestion();
 }
-
 function loadQuestion() {
-  const box = document.getElementById('quiz-box');
-  box.innerHTML = '';
-  if (state.hp <= 0) {
-    box.innerText = 'Joningiz tugadi (0 HP)! Lab bolimidan 300 ATP ga jon toldiring.';
-    return;
-  }
-  let list = new Array();
-  if (currentFilter === 'sertifikat') {
-    list = (typeof SERTIFIKAT_QUESTIONS !== 'undefined') ? SERTIFIKAT_QUESTIONS : new Array();
-  } else if (typeof QUESTIONS !== 'undefined') {
-    list = QUESTIONS.filter(function(q) { return String(q.cls) === String(currentFilter); });
-  }
-  if (!list.length) {
-    box.innerText = (currentFilter === 'sertifikat' ? 'Milliy Sertifikat' : currentFilter + '-sinf') + ' testlari yuklanmoqda...';
-    return;
-  }
-
-  const idx = classProgress[currentFilter] || 0;
-  const q = list[idx % list.length];
-  const meta = document.createElement('div');
-  meta.className = 'q-meta';
-  const rewardTxt = currentFilter === 'sertifikat' ? '+250 ATP' : '+100 ATP';
-  meta.innerText = (q.topic || currentFilter) + ' • Savol ' + ((idx % list.length) + 1) + '/' + list.length + ' • ' + rewardTxt;
-  const qText = document.createElement('div');
-  qText.className = 'q-text';
-  qText.innerText = q.q;
-  box.appendChild(meta);
-  box.appendChild(qText);
-
-  q.options.forEach(function(opt, optIdx) {
-    const btn = document.createElement('button');
-    btn.className = 'opt-btn';
-    btn.innerText = opt;
-    btn.onclick = function() { checkAnswer(btn, optIdx, q.correct, q); };
-    box.appendChild(btn);
-  });
+const box = document.getElementById('quiz-box');
+box.innerHTML = '';
+if (state.hp <= 0) {
+box.innerText = 'Joningiz tugadi (0 HP)! Lab bolimidan 300 ATP ga jon toldiring.';
+return;
 }
-
+let list = new Array();
+if (currentFilter === 'sertifikat') {
+list = (typeof SERTIFIKAT_QUESTIONS !== 'undefined') ? SERTIFIKAT_QUESTIONS : new Array();
+} else if (typeof QUESTIONS !== 'undefined') {
+list = QUESTIONS.filter(function(q) { return String(q.cls) === String(currentFilter); });
+}
+if (!list.length) {
+box.innerText = (currentFilter === 'sertifikat' ? 'Milliy Sertifikat' : currentFilter + '-sinf') + ' testlari yuklanmoqda...';
+return;
+}
+const idx = classProgress[currentFilter] || 0;
+const q = list[idx % list.length];
+const meta = document.createElement('div');
+meta.className = 'q-meta';
+const rewardTxt = currentFilter === 'sertifikat' ? '+250 ATP' : '+100 ATP';
+meta.innerText = (q.topic || currentFilter) + ' • Savol ' + ((idx % list.length) + 1) + '/' + list.length + ' • ' + rewardTxt;
+const qText = document.createElement('div');
+qText.className = 'q-text';
+qText.innerText = q.q;
+box.appendChild(meta);
+box.appendChild(qText);
+q.options.forEach(function(opt, optIdx) {
+const btn = document.createElement('button');
+btn.className = 'opt-btn';
+btn.innerText = opt;
+btn.onclick = function() { checkAnswer(btn, optIdx, q.correct, q); };
+box.appendChild(btn);
+});
+}
 function checkAnswer(btn, chosen, correct, qObj) {
-  const parent = btn.parentElement;
-  const allBtns = parent.querySelectorAll('.opt-btn');
-  allBtns.forEach(function(b) { b.disabled = true; });
-  if (typeof trackMission === 'function') trackMission('test');
-
-  if (chosen === correct) {
-    btn.classList.add('correct');
-    state.correctCount++;
-    const coinsWon = currentFilter === 'sertifikat' ? 250 : 100;
-    const xpWon = currentFilter === 'sertifikat' ? 50 : 25;
-    addReward(coinsWon, xpWon);
-    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-  } else {
-    btn.classList.add('wrong');
-    state.wrongCount++;
-    changeHP(-15);
-    if (typeof recordWrongQuestion === 'function') recordWrongQuestion(qObj);
-    if (allBtns[correct]) allBtns[correct].classList.add('correct');
-    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-  }
-
-  setTimeout(function() {
-    classProgress[currentFilter] = (classProgress[currentFilter] || 0) + 1;
-    loadQuestion();
-    syncDB();
-  }, 1100);
+const parent = btn.parentElement;
+const allBtns = parent.querySelectorAll('.opt-btn');
+allBtns.forEach(function(b) { b.disabled = true; });
+if (typeof trackMission === 'function') trackMission('test');
+if (chosen === correct) {
+btn.classList.add('correct');
+state.correctCount++;
+const coinsWon = currentFilter === 'sertifikat' ? 250 : 100;
+const xpWon = currentFilter === 'sertifikat' ? 50 : 25;
+addReward(coinsWon, xpWon);
+if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+} else {
+btn.classList.add('wrong');
+state.wrongCount++;
+changeHP(-15);
+if (typeof recordWrongQuestion === 'function') recordWrongQuestion(qObj);
+if (allBtns[correct]) allBtns[correct].classList.add('correct');
+if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
 }
-
+setTimeout(function() {
+classProgress[currentFilter] = (classProgress[currentFilter] || 0) + 1;
+loadQuestion();
+syncDB();
+}, 1100);
+}
 function switchStudy(type, btn) {
-  document.querySelectorAll('#tab-study .sub-btn').forEach(function(b) { b.classList.remove('active'); });
-  if (btn) btn.classList.add('active');
-  renderStudy(type);
+document.querySelectorAll('#tab-study .sub-btn').forEach(function(b) { b.classList.remove('active'); });
+if (btn) btn.classList.add('active');
+renderStudy(type);
 }
-
 function renderStudy(type) {
-  const box = document.getElementById('study-container');
-  box.innerHTML = '';
-  if (type === 'problems') {
-    const baseProbs = (typeof PROBLEMS !== 'undefined') ? PROBLEMS : new Array();
-    const certProbs = (typeof SERTIFIKAT_PROBLEMS !== 'undefined') ? SERTIFIKAT_PROBLEMS : new Array();
-    const allProbs = certProbs.concat(baseProbs);
-    allProbs.forEach(function(p, idx) {
-      const card = document.createElement('div');
-      card.className = 'study-card';
-      const title = document.createElement('b');
-      title.innerText = p.title;
-      const text = document.createElement('p');
-      text.style.fontSize = '14px';
-      text.style.margin = '8px 0';
-      text.innerText = p.text;
-
-      const sol = document.createElement('div');
-      sol.className = 'solution-box';
-      sol.innerText = p.answer;
-
-      const btnWrap = document.createElement('div');
-      btnWrap.style.display = 'flex';
-      btnWrap.style.gap = '8px';
-      btnWrap.style.flexWrap = 'wrap';
-
-      const solveBtn = document.createElement('button');
-      solveBtn.className = 'buy-btn';
-      solveBtn.style.fontSize = '12px';
-      solveBtn.innerText = state.solvedProblems.includes(idx) ? 'Yechilgan' : 'Javob yozish (+500 ATP)';
-      solveBtn.onclick = function() {
-        if (state.solvedProblems.includes(idx)) { sol.style.display = 'block'; return; }
-        const ans = prompt('Masalaning javobini (sonini) yozing:');
-        if (!ans) return;
-        const cleanAns = ans.trim().toLowerCase();
-        if (p.answer.toLowerCase().includes(cleanAns) && cleanAns.length >= 1) {
-          state.solvedProblems.push(idx);
-          sol.style.display = 'block';
-          solveBtn.innerText = 'Yechilgan';
-          addReward(500, 80);
-          alert('Barakalla! Togri javob uchun +500 ATP va +80 XP berildi!');
-        } else {
-          alert('Javob notogri, yana bir bor hisoblab koring!');
-        }
-      };
-
-      const buySolBtn = document.createElement('button');
-      buySolBtn.className = 'buy-btn';
-      buySolBtn.style.background = '#334155';
-      buySolBtn.style.color = '#fff';
-      buySolBtn.style.fontSize = '12px';
-      buySolBtn.innerText = 'Yechimini korish (-300 ATP)';
-      buySolBtn.onclick = function() {
-        if (sol.style.display === 'block') return;
-        if (state.coins < 300) { alert('Yechimni korish uchun kamida 300 ATP kerak!'); return; }
-        state.coins -= 300;
-        sol.style.display = 'block';
-        updateUI();
-        syncDB();
-      };
-
-      btnWrap.appendChild(solveBtn);
-      btnWrap.appendChild(buySolBtn);
-      card.appendChild(title);
-      card.appendChild(text);
-      card.appendChild(btnWrap);
-      card.appendChild(sol);
-      box.appendChild(card);
-    });
-  } else if (typeof THEORY !== 'undefined') {
-    THEORY.forEach(function(t) {
-      const card = document.createElement('div');
-      card.className = 'study-card';
-      card.style.borderLeftColor = 'var(--neon-green)';
-      const title = document.createElement('b');
-      title.innerText = t.title;
-      const text = document.createElement('p');
-      text.style.fontSize = '14px';
-      text.style.marginTop = '8px';
-      text.innerText = t.text;
-      card.appendChild(title);
-      card.appendChild(text);
-      box.appendChild(card);
-    });
-  }
+const box = document.getElementById('study-container');
+box.innerHTML = '';
+if (type === 'problems') {
+const baseProbs = (typeof PROBLEMS !== 'undefined') ? PROBLEMS : new Array();
+const certProbs = (typeof SERTIFIKAT_PROBLEMS !== 'undefined') ? SERTIFIKAT_PROBLEMS : new Array();
+const allProbs = certProbs.concat(baseProbs);
+allProbs.forEach(function(p, idx) {
+const card = document.createElement('div');
+card.className = 'study-card';
+const title = document.createElement('b');
+title.innerText = p.title;
+const text = document.createElement('p');
+text.style.fontSize = '14px';
+text.style.margin = '8px 0';
+text.innerText = p.text;
+const sol = document.createElement('div');
+sol.className = 'solution-box';
+sol.innerText = p.answer;
+const btnWrap = document.createElement('div');
+btnWrap.style.display = 'flex';
+btnWrap.style.gap = '8px';
+btnWrap.style.flexWrap = 'wrap';
+const solveBtn = document.createElement('button');
+solveBtn.className = 'buy-btn';
+solveBtn.style.fontSize = '12px';
+solveBtn.innerText = state.solvedProblems.includes(idx) ? 'Yechilgan' : 'Javob yozish (+500 ATP)';
+solveBtn.onclick = function() {
+if (state.solvedProblems.includes(idx)) { sol.style.display = 'block'; return; }
+const ans = prompt('Masalaning javobini (sonini) yozing:');
+if (!ans) return;
+const cleanAns = ans.trim().toLowerCase();
+if (p.answer.toLowerCase().includes(cleanAns) && cleanAns.length >= 1) {
+state.solvedProblems.push(idx);
+sol.style.display = 'block';
+solveBtn.innerText = 'Yechilgan';
+addReward(500, 80);
+alert('Barakalla! Togri javob uchun +500 ATP va +80 XP berildi!');
+} else {
+alert('Javob notogri, yana bir bor hisoblab koring!');
 }
-
+};
+const buySolBtn = document.createElement('button');
+buySolBtn.className = 'buy-btn';
+buySolBtn.style.background = '#334155';
+buySolBtn.style.color = '#fff';
+buySolBtn.style.fontSize = '12px';
+buySolBtn.innerText = 'Yechimini korish (-300 ATP)';
+buySolBtn.onclick = function() {
+if (sol.style.display === 'block') return;
+if (state.coins < 300) { alert('Yechimni korish uchun kamida 300 ATP kerak!'); return; }
+state.coins -= 300;
+sol.style.display = 'block';
+updateUI();
+syncDB();
+};
+btnWrap.appendChild(solveBtn);
+btnWrap.appendChild(buySolBtn);
+card.appendChild(title);
+card.appendChild(text);
+card.appendChild(btnWrap);
+card.appendChild(sol);
+box.appendChild(card);
+});
+} else if (typeof THEORY !== 'undefined') {
+THEORY.forEach(function(t) {
+const card = document.createElement('div');
+card.className = 'study-card';
+card.style.borderLeftColor = 'var(--neon-green)';
+const title = document.createElement('b');
+title.innerText = t.title;
+const text = document.createElement('p');
+text.style.fontSize = '14px';
+text.style.marginTop = '8px';
+text.innerText = t.text;
+card.appendChild(title);
+card.appendChild(text);
+box.appendChild(card);
+});
+}
+}
 function switchRankSub(sub, btn) {
-  document.querySelectorAll('#tab-rank .sub-btn').forEach(function(b) { b.classList.remove('active'); });
-  btn.classList.add('active');
-  document.getElementById('rank-sub-board').style.display = sub === 'board' ? 'block' : 'none';
-  document.getElementById('rank-sub-profile').style.display = sub === 'profile' ? 'block' : 'none';
-  if (sub === 'profile') renderProfile();
+document.querySelectorAll('#tab-rank .sub-btn').forEach(function(b) { b.classList.remove('active'); });
+btn.classList.add('active');
+document.getElementById('rank-sub-board').style.display = sub === 'board' ? 'block' : 'none';
+document.getElementById('rank-sub-profile').style.display = sub === 'profile' ? 'block' : 'none';
+if (sub === 'profile') renderProfile();
 }
-
 function renderProfile() {
-  const card = document.getElementById('profile-card');
-  if (!card) return;
-  const total = state.correctCount + state.wrongCount;
-  const acc = total > 0 ? Math.round((state.correctCount / total) * 100) : 0;
-  const av = (typeof gameState !== 'undefined') ? gameState.avatar : '🦠';
-  card.innerHTML = '';
-
-  const h = document.createElement('h3');
-  h.innerText = av + ' Talaba Profili';
-  const p0 = document.createElement('p');
-  p0.style.color = '#00d2ff';
-  p0.style.fontWeight = '700';
-  p0.innerText = 'Unvon: ' + getRankTitle(state.level);
-  const p1 = document.createElement('p');
-  p1.style.margin = '8px 0';
-  p1.innerText = 'Ism: ' + state.customName + ' | Yoshi: ' + (state.age ? state.age + ' yosh' : 'Kiritilmagan');
-  const p2 = document.createElement('p');
-  p2.style.color = '#00f59b';
-  p2.innerText = 'Togri topilgan testlar: ' + state.correctCount + ' ta';
-  const p3 = document.createElement('p');
-  p3.style.color = '#ff4d6d';
-  p3.innerText = 'Xato topilgan testlar: ' + state.wrongCount + ' ta';
-  const p4 = document.createElement('p');
-  p4.style.margin = '6px 0 12px';
-  p4.innerText = 'Aniqlik: ' + acc + '% | HP: ' + state.hp + '/100';
-
-  const editBtn = document.createElement('button');
-  editBtn.className = 'buy-btn';
-  editBtn.innerText = 'Ism va Yoshni kiritish';
-  editBtn.onclick = function() {
-    const newName = prompt('Ismingizni kiriting:', state.customName);
-    const newAge = prompt('Yoshingizni kiriting:', state.age);
-    if (newName) state.customName = newName;
-    if (newAge) state.age = newAge;
-    updateUI();
-    syncDB();
-    renderProfile();
-  };
-
-  const shareBtn = document.createElement('button');
-  shareBtn.className = 'buy-btn';
-  shareBtn.style.marginTop = '8px';
-  shareBtn.style.marginLeft = '8px';
-  shareBtn.style.background = '#229ED9';
-  shareBtn.style.color = '#fff';
-  shareBtn.innerText = 'Dostni taklif qilish (+500 ATP)';
-  shareBtn.onclick = function() {
-    const shareUrl = 'https://' + 't.me/share/url?url=https://' + 't.me/yashnarov_bio_bot&text=' + encodeURIComponent('Men @yashnarov_bio biologiya oyinida ' + state.correctCount + ' ta testni togri yechdim! Sen ham sinab kor!');
-    window.open(shareUrl, '_blank');
-    addReward(500, 30);
-  };
-
-  card.appendChild(h);
-  card.appendChild(p0);
-  card.appendChild(p1);
-  card.appendChild(p2);
-  card.appendChild(p3);
-  card.appendChild(p4);
-  card.appendChild(editBtn);
-  card.appendChild(shareBtn);
+const card = document.getElementById('profile-card');
+if (!card) return;
+const total = state.correctCount + state.wrongCount;
+const acc = total > 0 ? Math.round((state.correctCount / total) * 100) : 0;
+const av = (typeof gameState !== 'undefined') ? gameState.avatar : '🦠';
+card.innerHTML = '';
+const h = document.createElement('h3');
+h.innerText = av + ' Talaba Profili';
+const p0 = document.createElement('p');
+p0.style.color = '#00d2ff';
+p0.style.fontWeight = '700';
+p0.innerText = 'Unvon: ' + getRankTitle(state.level);
+const p1 = document.createElement('p');
+p1.style.margin = '8px 0';
+p1.innerText = 'Ism: ' + state.customName + ' | Yoshi: ' + (state.age ? state.age + ' yosh' : 'Kiritilmagan');
+const p2 = document.createElement('p');
+p2.style.color = '#00f59b';
+p2.innerText = 'Togri topilgan testlar: ' + state.correctCount + ' ta';
+const p3 = document.createElement('p');
+p3.style.color = '#ff4d6d';
+p3.innerText = 'Xato topilgan testlar: ' + state.wrongCount + ' ta';
+const p4 = document.createElement('p');
+p4.style.margin = '6px 0 12px';
+p4.innerText = 'Aniqlik: ' + acc + '% | HP: ' + state.hp + '/100';
+const editBtn = document.createElement('button');
+editBtn.className = 'buy-btn';
+editBtn.innerText = 'Ism va Yoshni kiritish';
+editBtn.onclick = function() {
+const newName = prompt('Ismingizni kiriting:', state.customName);
+const newAge = prompt('Yoshingizni kiriting:', state.age);
+if (newName) state.customName = newName;
+if (newAge) state.age = newAge;
+updateUI();
+syncDB();
+renderProfile();
+};
+const shareBtn = document.createElement('button');
+shareBtn.className = 'buy-btn';
+shareBtn.style.marginTop = '8px';
+shareBtn.style.marginLeft = '8px';
+shareBtn.style.background = '#229ED9';
+shareBtn.style.color = '#fff';
+shareBtn.innerText = 'Dostni taklif qilish (+500 ATP)';
+shareBtn.onclick = function() {
+const shareUrl = 'https://' + 't.me/share/url?url=https://' + 't.me/yashnarov_bio_bot&text=' + encodeURIComponent('Men @yashnarov_bio biologiya oyinida ' + state.correctCount + ' ta testni togri yechdim! Sen ham sinab kor!');
+window.open(shareUrl, '_blank');
+addReward(500, 30);
+};
+card.appendChild(h);
+card.appendChild(p0);
+card.appendChild(p1);
+card.appendChild(p2);
+card.appendChild(p3);
+card.appendChild(p4);
+card.appendChild(editBtn);
+card.appendChild(shareBtn);
 }
-
 async function loadLeaderboard() {
-  const listEl = document.getElementById('leaderboard-list');
-  listEl.innerText = 'Yuklanmoqda...';
-  const data = await fbFetch('users', 'GET');
-  if (!data) { listEl.innerText = 'Hozircha oquvchilar yoq.'; return; }
-  const rows = Object.values(data).sort(function(a, b) {
-    return (Number(b.correct_count) || 0) - (Number(a.correct_count) || 0);
-  }).slice(0, 50);
-  listEl.innerHTML = '';
-  let myRankText = '50+';
-  rows.forEach(function(u, idx) {
-    const pos = idx + 1;
-    const isMe = String(u.telegram_id) === String(tgUser.id);
-    if (isMe) myRankText = '#' + pos;
-    const row = document.createElement('div');
-    row.className = isMe ? 'rank-row me' : 'rank-row';
-    const left = document.createElement('div');
-    left.className = 'rank-left';
-    const posEl = document.createElement('span');
-    posEl.className = 'rank-pos';
-    posEl.innerText = '#' + pos;
-    const nameEl = document.createElement('b');
-    nameEl.innerText = u.full_name + ' (LVL ' + (u.level || 1) + ')';
-    left.appendChild(posEl);
-    left.appendChild(nameEl);
-    const right = document.createElement('b');
-    right.style.color = 'var(--neon-green)';
-    right.innerText = '✅ ' + (Number(u.correct_count) || 0) + ' ta test';
-    row.appendChild(left);
-    row.appendChild(right);
-    listEl.appendChild(row);
-  });
-  document.getElementById('my-rank').innerText = myRankText;
+const listEl = document.getElementById('leaderboard-list');
+listEl.innerText = 'Yuklanmoqda...';
+const data = await fbFetch('users', 'GET');
+if (!data) { listEl.innerText = 'Hozircha oquvchilar yoq.'; return; }
+const rows = Object.values(data).sort(function(a, b) {
+return (Number(b.correct_count) || 0) - (Number(a.correct_count) || 0);
+}).slice(0, 50);
+listEl.innerHTML = '';
+let myRankText = '50+';
+rows.forEach(function(u, idx) {
+const pos = idx + 1;
+const isMe = String(u.telegram_id) === String(tgUser.id);
+if (isMe) myRankText = '#' + pos;
+const row = document.createElement('div');
+row.className = isMe ? 'rank-row me' : 'rank-row';
+const left = document.createElement('div');
+left.className = 'rank-left';
+const posEl = document.createElement('span');
+posEl.className = 'rank-pos';
+posEl.innerText = '#' + pos;
+const nameEl = document.createElement('b');
+nameEl.innerText = u.full_name + ' (LVL ' + (u.level || 1) + ')';
+left.appendChild(posEl);
+left.appendChild(nameEl);
+const right = document.createElement('b');
+right.style.color = 'var(--neon-green)';
+right.innerText = '✅ ' + (Number(u.correct_count) || 0) + ' ta test';
+row.appendChild(left);
+row.appendChild(right);
+listEl.appendChild(row);
+});
+document.getElementById('my-rank').innerText = myRankText;
 }
-
 async function loadAdminPanel() {
-  const listEl = document.getElementById('admin-users-list');
-  listEl.innerText = 'Oquvchilar yuklanmoqda...';
-  const data = await fbFetch('users', 'GET');
-  if (!data) { listEl.innerText = 'Hozircha oquvchilar yoq.'; return; }
-  const rows = Object.values(data).sort(function(a, b) {
-    return (Number(b.correct_count) || 0) - (Number(a.correct_count) || 0);
-  });
-  document.getElementById('total-users-count').innerText = rows.length;
-  listEl.innerHTML = '';
-  rows.forEach(function(u, i) {
-    const row = document.createElement('div');
-    row.className = 'rank-row';
-    const info = document.createElement('div');
-    const title = document.createElement('b');
-    title.innerText = (i + 1) + '. ' + u.full_name + (u.username ? ' (@' + u.username + ')' : '');
-    const sub = document.createElement('div');
-    sub.style.fontSize = '11px';
-    sub.style.color = '#94a3b8';
-    sub.innerText = '✅ ' + (Number(u.correct_count) || 0) + ' test | LVL ' + (u.level || 1) + ' | ' + Number(u.coins || 0).toLocaleString() + ' ATP';
-    info.appendChild(title);
-    info.appendChild(sub);
-    const giftBtn = document.createElement('button');
-    giftBtn.className = 'buy-btn';
-    giftBtn.style.padding = '5px 10px';
-    giftBtn.style.fontSize = '11px';
-    giftBtn.innerText = '+500 ATP';
-    giftBtn.onclick = async function() {
-      await fbFetch('users/' + u.telegram_id, 'PATCH', { coins: Number(u.coins || 0) + 500 });
-      loadAdminPanel();
-    };
-    row.appendChild(info);
-    row.appendChild(giftBtn);
-    listEl.appendChild(row);
-  });
+const listEl = document.getElementById('admin-users-list');
+listEl.innerText = 'Oquvchilar yuklanmoqda...';
+const data = await fbFetch('users', 'GET');
+if (!data) { listEl.innerText = 'Hozircha oquvchilar yoq.'; return; }
+const rows = Object.values(data).sort(function(a, b) {
+return (Number(b.correct_count) || 0) - (Number(a.correct_count) || 0);
+});
+document.getElementById('total-users-count').innerText = rows.length;
+listEl.innerHTML = '';
+rows.forEach(function(u, i) {
+const row = document.createElement('div');
+row.className = 'rank-row';
+const info = document.createElement('div');
+const title = document.createElement('b');
+title.innerText = (i + 1) + '. ' + u.full_name + (u.username ? ' (@' + u.username + ')' : '');
+const sub = document.createElement('div');
+sub.style.fontSize = '11px';
+sub.style.color = '#94a3b8';
+sub.innerText = '✅ ' + (Number(u.correct_count) || 0) + ' test | LVL ' + (u.level || 1) + ' | ' + Number(u.coins || 0).toLocaleString() + ' ATP';
+info.appendChild(title);
+info.appendChild(sub);
+const giftBtn = document.createElement('button');
+giftBtn.className = 'buy-btn';
+giftBtn.style.padding = '5px 10px';
+giftBtn.style.fontSize = '11px';
+giftBtn.innerText = '+500 ATP';
+giftBtn.onclick = async function() {
+await fbFetch('users/' + u.telegram_id, 'PATCH', { coins: Number(u.coins || 0) + 500 });
+loadAdminPanel();
+};
+row.appendChild(info);
+row.appendChild(giftBtn);
+listEl.appendChild(row);
+});
 }
-
 function switchTab(tabName, btn) {
-  document.querySelectorAll('.tab-section').forEach(function(s) { s.classList.remove('active'); });
-  document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
-  const target = document.getElementById('tab-' + tabName);
-  if (target) target.classList.add('active');
-  if (btn) btn.classList.add('active');
-  if (tabName === 'rank') loadLeaderboard();
+document.querySelectorAll('.tab-section').forEach(function(s) { s.classList.remove('active'); });
+document.querySelectorAll('.nav-item').forEach(function(n) { n.classList.remove('active'); });
+const target = document.getElementById('tab-' + tabName);
+if (target) target.classList.add('active');
+if (btn) btn.classList.add('active');
+if (tabName === 'rank') loadLeaderboard();
 }
-
 initApp();
